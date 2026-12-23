@@ -1,0 +1,31 @@
+{
+  "version": 8,
+  "receiver_name": "WindRF",
+  "receiver_location": "",
+  "receiver_asl": 0,
+  "receiver_admin": "",
+  "receiver_gps": {"lat": 39.8, "lon": -98.6},
+  "photo_title": "",
+  "wfm_deemphasis_tau": 7.5e-05,
+  "wfm_rds_rbds": true,
+  "sdrs": {"rtlsdr": {"name": "SDR", "type": "rtl_sdr", "rf_gain": "auto", "profiles": {}}},
+  "bands": [
+    ["fm1", "FM broadcast 88-90", 89100000, 88500000, "wfm", 100000],
+    ["fm2", "FM broadcast 93-96", 94700000, 94900000, "wfm", 100000],
+    ["fm3", "FM broadcast 98-100", 99100000, 98900000, "wfm", 100000],
+    ["fm4", "FM broadcast 103-106", 104700000, 104500000, "wfm", 100000],
+    ["wx", "Weather radio", 162100000, 162400000, "nfm", 25000],
+    ["air1", "Airband 118-120", 119200000, 119100000, "am", 25000],
+    ["air2", "Airband 120-122", 121500000, 121500000, "am", 25000],
+    ["air3", "Airband 123-125", 123900000, 123900000, "am", 25000],
+    ["air4", "Airband 125-127", 126300000, 126200000, "am", 25000],
+    ["air5", "Airband 127-130", 128700000, 128700000, "am", 25000],
+    ["air6", "Airband 134-136", 135200000, 135100000, "am", 25000],
+    ["2m", "2 m ham", 146200000, 146520000, "nfm", 5000],
+    ["marine", "Marine", 157000000, 156800000, "nfm", 25000],
+    ["70cm", "70 cm ham", 446200000, 446000000, "nfm", 5000],
+    ["433", "433 MHz gadgets", 434000000, 433920000, "am", 5000],
+    ["frs", "FRS and GMRS", 462700000, 462562500, "nfm", 12500],
+    ["915", "915 MHz gadgets", 915200000, 915000000, "nfm", 25000]
+  ]
+}

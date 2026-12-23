@@ -1,0 +1,55 @@
+#!/bin/sh
+# windrf-flash                     lists the ESP32 boards on USB, by MAC
+# windrf-flash fud MAC             FUD-Firmware's latest release, its app only: the board keeps its settings
+# windrf-flash fud MAC --new       its whole image, for a board that does not run FUD yet. Erases what is on it
+# windrf-flash fud MAC FILE        a FUD-Firmware file you have, .app.bin or .factory.bin
+# windrf-flash c5 MAC              WindRF's sensor firmware on an ESP32-C5, which becomes the sensor
+#
+# Writes only the board named, and only if it is the right chip: an ESP32-S3 (StickS3, Cardputer ADV) for FUD,
+# an ESP32-C5 for the sensor. Needs esptool 5: ./install.sh add firmware
+set -eu
+here=$(dirname "$(readlink -f "$0")")/..
+usage() { sed -n 2,9p "$0" | cut -c3-; exit 2; }
+# On the AIO v2 board, the internal USB port (the ESP32-C5 behind it) has a power pin: on while this runs, as it was after.
+board=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/windrf/board" 2>/dev/null || { command -v aiov2_ctl >/dev/null && echo aio-v2; } || true)
+if [ "$board" = aio-v2 ] && ! pinctrl get 23 | grep -q '| hi'; then
+  pinctrl set 23 op dh; trap 'pinctrl set 23 op dl' EXIT; sleep 3
+fi
+boards() { ls /dev/serial/by-id 2>/dev/null | sed -n 's/^usb-Espressif_USB_JTAG_serial_debug_unit_\(.*\)-if00$/\1/p'; }
+
+case "${1:-}" in
+  "")
+    echo "ESP32 boards on USB:"
+    boards | sed 's/^/  /'
+    [ -n "$(boards)" ] || echo "  none"
+    echo "What each runs: Settings, Test for RF devices, in windrf-home. Or bin/windrf-backpack use"
+    ;;
+  fud)
+    [ $# -ge 2 ] || usage
+    mac=$2 file=${3:-}
+    if [ -z "$file" ] || [ "$file" = --new ]; then
+      kind=app; [ "$file" = --new ] && kind=factory
+      cache=${XDG_CACHE_HOME:-$HOME/.cache}/windrf/fud
+      mkdir -p "$cache"
+      url=$(curl -fsSL https://api.github.com/repos/thoughtfix/FUD-Firmware/releases/latest | python3 -c "
+import json, sys
+for a in json.load(sys.stdin)['assets']:
+    if a['name'].endswith('.$kind.bin'): print(a['browser_download_url'])")
+      [ -n "$url" ] || { echo "no .$kind.bin in FUD-Firmware's latest release"; exit 1; }
+      file=$cache/$(basename "$url")
+      [ -s "$file" ] || curl -fL -o "$file" "$url"
+      echo "FUD-Firmware: $(basename "$file")"
+    fi
+    if [ "${file%.factory.bin}" != "$file" ]; then
+      printf "This erases the board's flash and its settings. Type yes to go on: "
+      read -r ok; [ "$ok" = yes ] || { echo "Nothing written."; exit 1; }
+    fi
+    "$here/windrf/backpack/flash-fud.sh" "$mac" "$file"
+    echo "Done. Make it the backpack: Settings, Test for RF devices, or bin/windrf-backpack use $mac"
+    ;;
+  c5)
+    [ $# -eq 2 ] || usage
+    exec "$here/esp32-c5-firmware/flash.sh" --adopt "$2"
+    ;;
+  *) usage ;;
+esac

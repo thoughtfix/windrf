@@ -1,0 +1,640 @@
+{
+ "source": "FUD-Firmware src/signatures.h (GPL-3.0). Surveillance rows derive from SquachWatch-CYD (GPL-3.0).",
+ "ble": [
+  {
+   "service": 65261,
+   "company": null,
+   "cat": "tracker",
+   "label": "Tile",
+   "conf": "H"
+  },
+  {
+   "service": 65260,
+   "company": null,
+   "cat": "tracker",
+   "label": "Tile",
+   "conf": "H"
+  },
+  {
+   "service": 64858,
+   "company": null,
+   "cat": "tracker",
+   "label": "SmartTag",
+   "conf": "H"
+  },
+  {
+   "service": null,
+   "company": 2504,
+   "cat": "camera",
+   "label": "Flock",
+   "conf": "H"
+  },
+  {
+   "service": null,
+   "company": 845,
+   "cat": "camera",
+   "label": "Axon",
+   "conf": "H"
+  },
+  {
+   "service": 65530,
+   "company": null,
+   "cat": "drone",
+   "label": "RemoteID",
+   "conf": "M"
+  },
+  {
+   "service": 64900,
+   "company": null,
+   "cat": "tracker",
+   "label": "Tile",
+   "conf": "H"
+  },
+  {
+   "service": 64690,
+   "company": null,
+   "cat": "tracker",
+   "label": "Tracker",
+   "conf": "H"
+  },
+  {
+   "service": 65075,
+   "company": null,
+   "cat": "tracker",
+   "label": "Chipolo",
+   "conf": "H"
+  },
+  {
+   "service": 65125,
+   "company": null,
+   "cat": "tracker",
+   "label": "Chipolo",
+   "conf": "H"
+  },
+  {
+   "service": null,
+   "company": 2243,
+   "cat": "tracker",
+   "label": "Chipolo",
+   "conf": "M"
+  },
+  {
+   "service": 64641,
+   "company": null,
+   "cat": "camera",
+   "label": "Axon",
+   "conf": "H"
+  },
+  {
+   "service": 65131,
+   "company": null,
+   "cat": "camera",
+   "label": "Axon",
+   "conf": "H"
+  },
+  {
+   "service": 65132,
+   "company": null,
+   "cat": "camera",
+   "label": "Axon",
+   "conf": "H"
+  },
+  {
+   "service": 12544,
+   "company": null,
+   "cat": "camera",
+   "label": "Raven",
+   "conf": "M"
+  },
+  {
+   "service": 12800,
+   "company": null,
+   "cat": "camera",
+   "label": "Raven",
+   "conf": "M"
+  },
+  {
+   "service": 13056,
+   "company": null,
+   "cat": "camera",
+   "label": "Raven",
+   "conf": "M"
+  },
+  {
+   "service": 13312,
+   "company": null,
+   "cat": "camera",
+   "label": "Raven",
+   "conf": "M"
+  },
+  {
+   "service": 13568,
+   "company": null,
+   "cat": "camera",
+   "label": "Raven",
+   "conf": "M"
+  },
+  {
+   "service": null,
+   "company": 427,
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  {
+   "service": null,
+   "company": 3411,
+   "cat": "camera",
+   "label": "Luxottica",
+   "conf": "M"
+  },
+  {
+   "service": null,
+   "company": 962,
+   "cat": "camera",
+   "label": "Snap",
+   "conf": "M"
+  },
+  {
+   "service": null,
+   "company": 1548,
+   "cat": "camera",
+   "label": "Vuzix",
+   "conf": "M"
+  },
+  {
+   "service": 65093,
+   "company": null,
+   "cat": "camera",
+   "label": "Snap",
+   "conf": "M"
+  },
+  {
+   "service": 65207,
+   "company": null,
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  {
+   "service": 65208,
+   "company": null,
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  {
+   "service": 4353,
+   "company": null,
+   "cat": "hackdev",
+   "label": "Skimmer",
+   "conf": "M"
+  }
+ ],
+ "ssid": [
+  {
+   "prefix": "AB2-",
+   "cat": "camera",
+   "label": "Axon",
+   "active": false
+  },
+  {
+   "prefix": "AB3-",
+   "cat": "camera",
+   "label": "Axon",
+   "active": false
+  },
+  {
+   "prefix": "AB4-",
+   "cat": "camera",
+   "label": "Axon",
+   "active": false
+  },
+  {
+   "prefix": "AXON-",
+   "cat": "camera",
+   "label": "Axon",
+   "active": false
+  },
+  {
+   "prefix": "Pineapple_",
+   "cat": "hackdev",
+   "label": "PineAP",
+   "active": true
+  },
+  {
+   "prefix": "flock-",
+   "cat": "camera",
+   "label": "Flock",
+   "active": false
+  },
+  {
+   "prefix": "Flock Camera",
+   "cat": "camera",
+   "label": "Flock",
+   "active": false
+  }
+ ],
+ "oui": {
+  "18b430": {
+   "cat": "camera",
+   "label": "Nest",
+   "conf": "H"
+  },
+  "641666": {
+   "cat": "camera",
+   "label": "Nest",
+   "conf": "H"
+  },
+  "486264": {
+   "cat": "camera",
+   "label": "Arlo",
+   "conf": "H"
+  },
+  "a41162": {
+   "cat": "camera",
+   "label": "Arlo",
+   "conf": "H"
+  },
+  "fc9c98": {
+   "cat": "camera",
+   "label": "Arlo",
+   "conf": "H"
+  },
+  "98ed5c": {
+   "cat": "camera",
+   "label": "Tesla",
+   "conf": "M"
+  },
+  "480560": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "509903": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "78c4fa": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "80f3ef": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "8457f7": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "882508": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "94f929": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "b417a8": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "c0dd8a": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "cca174": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "d0b3c2": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "d4d659": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "f44e35": {
+   "cat": "camera",
+   "label": "Meta",
+   "conf": "M"
+  },
+  "04a85a": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "0c9ae6": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "34d262": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "481cb9": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "4c43f6": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "58b858": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "60601f": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "882985": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "8c5823": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "e47a2c": {
+   "cat": "drone",
+   "label": "DJI",
+   "conf": "H"
+  },
+  "0025df": {
+   "cat": "camera",
+   "label": "Axon",
+   "conf": "H"
+  },
+  "b41e52": {
+   "cat": "camera",
+   "label": "Flock",
+   "conf": "H"
+  },
+  "00047d": {
+   "cat": "camera",
+   "label": "ALPR",
+   "conf": "H"
+  },
+  "001885": {
+   "cat": "camera",
+   "label": "ALPR",
+   "conf": "H"
+  },
+  "001f92": {
+   "cat": "camera",
+   "label": "ALPR",
+   "conf": "H"
+  },
+  "4ccc34": {
+   "cat": "camera",
+   "label": "ALPR",
+   "conf": "H"
+  },
+  "b8e28c": {
+   "cat": "camera",
+   "label": "ALPR",
+   "conf": "H"
+  },
+  "00bf15": {
+   "cat": "camera",
+   "label": "ALPR",
+   "conf": "H"
+  },
+  "0cbf15": {
+   "cat": "camera",
+   "label": "ALPR",
+   "conf": "H"
+  },
+  "2caa8e": {
+   "cat": "camera",
+   "label": "Wyze",
+   "conf": "H"
+  },
+  "d03f27": {
+   "cat": "camera",
+   "label": "Wyze",
+   "conf": "H"
+  },
+  "7c78b2": {
+   "cat": "camera",
+   "label": "Wyze",
+   "conf": "H"
+  },
+  "34d270": {
+   "cat": "camera",
+   "label": "Amazon",
+   "conf": "M"
+  },
+  "f0272d": {
+   "cat": "camera",
+   "label": "Amazon",
+   "conf": "M"
+  },
+  "c056e3": {
+   "cat": "camera",
+   "label": "Hikvision",
+   "conf": "H"
+  },
+  "4419b6": {
+   "cat": "camera",
+   "label": "Hikvision",
+   "conf": "H"
+  },
+  "2857be": {
+   "cat": "camera",
+   "label": "Hikvision",
+   "conf": "H"
+  },
+  "e0a700": {
+   "cat": "camera",
+   "label": "Verkada",
+   "conf": "H"
+  },
+  "701ad5": {
+   "cat": "camera",
+   "label": "Avigilon",
+   "conf": "H"
+  },
+  "00408c": {
+   "cat": "camera",
+   "label": "Axis",
+   "conf": "H"
+  },
+  "b8a44f": {
+   "cat": "camera",
+   "label": "Axis",
+   "conf": "H"
+  },
+  "fc65de": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "M"
+  },
+  "6837e9": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "M"
+  },
+  "ac9fc3": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "187f88": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "343ea4": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "54e019": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "5c475e": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "649a63": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "90486c": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "9c7613": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "cc3bfb": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "c4dbad": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "242bd6": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "00b463": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "50e467": {
+   "cat": "camera",
+   "label": "Ring",
+   "conf": "H"
+  },
+  "001d96": {
+   "cat": "camera",
+   "label": "WatchGuard",
+   "conf": "M"
+  },
+  "0023bd": {
+   "cat": "camera",
+   "label": "DigitalAlly",
+   "conf": "M"
+  },
+  "d411d6": {
+   "cat": "camera",
+   "label": "ShotSpotter",
+   "conf": "H"
+  },
+  "d42dc5": {
+   "cat": "camera",
+   "label": "i-PRO",
+   "conf": "H"
+  },
+  "3ca070": {
+   "cat": "camera",
+   "label": "Blink",
+   "conf": "M"
+  },
+  "70ad43": {
+   "cat": "camera",
+   "label": "Blink",
+   "conf": "M"
+  },
+  "741348": {
+   "cat": "camera",
+   "label": "Blink",
+   "conf": "M"
+  },
+  "74ab93": {
+   "cat": "camera",
+   "label": "Blink",
+   "conf": "M"
+  },
+  "c819d8": {
+   "cat": "camera",
+   "label": "Blink",
+   "conf": "M"
+  },
+  "f074c1": {
+   "cat": "camera",
+   "label": "Blink",
+   "conf": "M"
+  },
+  "985949": {
+   "cat": "camera",
+   "label": "Luxottica",
+   "conf": "M"
+  },
+  "381d14": {
+   "cat": "drone",
+   "label": "Skydio",
+   "conf": "H"
+  },
+  "9003b7": {
+   "cat": "drone",
+   "label": "Parrot",
+   "conf": "M"
+  },
+  "903ae6": {
+   "cat": "drone",
+   "label": "Parrot",
+   "conf": "M"
+  },
+  "a0143d": {
+   "cat": "drone",
+   "label": "Parrot",
+   "conf": "M"
+  }
+ }
+}

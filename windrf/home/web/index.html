@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="fstn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WindRF</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="lib/xterm.css">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="rail" aria-label="Parts"></nav>
+<main>
+  <div id="alarm" hidden></div>
+  <section id="page" aria-live="off"></section>
+  <section id="panel" hidden><div id="panelbar"><b>TERMINAL</b><span class="grow"></span><button id="panelclose" title="Close (Ctrl+`)">x</button></div><div id="term"></div></section>
+</main>
+<footer id="status"></footer>
+<div id="cover" hidden></div>
+<script src="lib/xterm.js"></script>
+<script src="lib/addon-fit.js"></script>
+<script src="lib/leaflet.js"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>

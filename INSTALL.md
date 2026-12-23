@@ -1,0 +1,92 @@
+# Install
+
+## Hardware
+
+| | Needed for |
+|---|---|
+| **Required:** a Raspberry Pi with Debian 13 (trixie), arm64. Built on a ClockworkPi uConsole with a CM5 | everything |
+| **Required:** an M5StickS3 (or Cardputer ADV) with FUD-Firmware v0.70b or later, on USB. Or the ESP32-C5 alone | Detect, and the rest of the backpack |
+| Optional: Pingequa RF pack (CC1101 and nRF24) on the StickS3 | 433 and 915 MHz, 2.4 GHz floods, waterfalls |
+| Optional: Seeed XIAO ESP32-C5 (or Waveshare ESP32-C5-Zero) on USB | the full Wi-Fi and Bluetooth LE sensor, wardriving |
+| Optional: HackerGadgets AIO v2 board: GPS, SX1262 LoRa, RTL-SDR, and their power rails | GPS, Mesh, Planes, Listen |
+| Optional: any RTL-SDR, gpsd GPS or Meshtastic radio instead of the AIO v2 board | the same parts |
+
+The parts that start system services (Mesh, Planes, Listen) need `sudo` without a password.
+
+## Before reinstalling
+
+Copy these somewhere safe first. None of them are in this repository, and some say where you live
+(see "Your private files" in the README):
+
+- `~/.config/windrf/`: your ignore list, private places, wardrive skip list, board addresses
+- `~/.local/share/windrf/`: detections and trips (`fud.db`, `wardrive.db`, `wigle/`)
+- Maps: `~/.local/share/windrf/maps/` and `~/.portduino/default/maps/`. They can be downloaded again, but it takes hours
+- Meshtastic node: `/var/lib/meshtasticd/.portduino/default/prefs/` holds its keys and settings, and `/etc/meshtasticd/`
+  its config. Without them it comes back as a new node, and others will not know it
+- OpenWebRX+: `/var/lib/openwebrx/settings.json` and `bookmarks.json`, your bands and bookmarks
+- A full flash backup of each ESP32 board: `windrf/backpack/flash-fud.sh MAC --backup FILE` for the StickS3 or Cardputer
+
+## Install
+
+1. Install Raspberry Pi OS (trixie), 64-bit, with the desktop. On a uConsole, use an image that runs its screen and
+   keyboard. WindRF needs nothing from HackerGadgets or ClockworkPi beyond that
+2. Get WindRF. The repository is private, so sign in to GitHub first. The release:
+
+       sudo apt install gh && gh auth login
+       gh release download v0.50b -R thoughtfix/windrf -p 'windrf-0.50b.tar.gz'
+       tar xf windrf-0.50b.tar.gz && mv windrf-0.50b ~/windrf && cd ~/windrf
+
+   Or the newest code: `gh repo clone thoughtfix/windrf ~/windrf`
+
+3. Add what you have. `--dry-run` shows the commands first:
+
+       ./install.sh add basic          # any Raspberry Pi
+       ./install.sh add uconsole       # a uConsole with the AIO v2 board
+       ./install.sh add sdr planes     # also, for a USB RTL-SDR on any Pi
+
+   | Setup | Parts | For |
+   |---|---|---|
+   | `basic` | `base gps firmware` | any Pi: a gpsd GPS on USB, FUD-Firmware boards and the ESP32-C5 on USB, and flashing both |
+   | `uconsole` | `basic`, and `aio mesh planes sdr` | the uConsole with the AIO v2 board: its GPS, LoRa and SDR |
+   | `extras` | nothing yet | says what is coming: a Heltec V4 over USB, CYD companions |
+
+   | Part | Adds |
+   |---|---|
+   | `base` | Python libraries, Chromium, `iw`, your groups, WindRF in the menu and on the desktop |
+   | `gps` | `gpsd`, read only, finding a GPS on USB by itself |
+   | `firmware` | `esptool` 5 with `pipx`, for `bin/windrf-flash` |
+   | `aio` | the AIO v2 board: its UART and SPI in `/boot/firmware/config.txt`, its GPS for `gpsd`, and the mark that tells WindRF it is there |
+   | `mesh` | `meshtasticd` from Meshtastic's repository, the AIO v2 radio settings, GPS sharing |
+   | `planes` | `tar1090` and `readsb` from the ClockworkPi apt repository |
+   | `sdr` | OpenWebRX+ from its repository, on 127.0.0.1 only |
+   | `aiov2-ctl` | HackerGadgets' `aiov2_ctl`, only for switching the board's power by hand. WindRF does not need it |
+
+   Run it again whenever you like: a second `add` changes nothing. `./install.sh remove PART` undoes what `add` did and
+   only that: the packages it installed, the files it made, the lines it changed, the groups it joined. A package
+   another added part still needs stays. `./install.sh status` says what is added. Nothing it adds starts at boot.
+   Log out and in once after `base`, and restart once after `aio`.
+
+4. The boards. `bin/windrf-flash` lists the ESP32 boards on USB, and writes only the board you name, after checking its chip:
+
+       bin/windrf-flash fud MAC          # StickS3 or Cardputer ADV: FUD-Firmware's latest release
+       bin/windrf-flash fud MAC --new    # the same, for a board that does not run FUD yet. Erases it
+       bin/windrf-flash c5 MAC           # ESP32-C5: WindRF's sensor firmware, prebuilt
+
+   Then in the window, Settings, Test for RF devices: make the FUD board the backpack. The C5 is the sensor already.
+   To build the C5's firmware yourself, see [esp32-c5-firmware](esp32-c5-firmware/README.md)
+
+5. Put your copies back: `~/.config/windrf/`, `~/.local/share/windrf/`, the maps, and for Meshtastic and OpenWebRX+,
+   their files with `sudo` while the service is stopped. Or start over: `bin/windrf-wardrive home` makes the private
+   files again, `bin/windrf-maps get` downloads maps, `bin/windrf-sdr import FILE` takes SDR++ bookmarks
+
+6. Check and start:
+
+       ./run-tests
+       bin/windrf-radio-test
+
+   Then WindRF from the menu or the desktop, or `bin/windrf-home`.
+
+## Fixes
+
+- The GPS shows no satellites after gpsd ran without `-b`: stop gpsd and run `python3 windrf/gps/back-to-nmea.py`
+- To undo `install.sh`: `./install.sh remove PART`. Files changed by versions before 0.50b were kept as `NAME.bak-before-windrf`

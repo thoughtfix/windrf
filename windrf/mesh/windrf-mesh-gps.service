@@ -1,0 +1,23 @@
+# Gives Meshtastic the GPS that gpsd already reads, as the serial port /run/windrf-mesh-gps/tty.
+# Meshtastic can only read serial ports, and two programs on the real one would break each other.
+# Goes to /etc/systemd/system/. meshtasticd starts and stops it. Never enable it.
+[Unit]
+Description=GPS for Meshtastic, shared through gpsd
+StopWhenUnneeded=yes
+Before=meshtasticd.service
+StartLimitIntervalSec=0
+
+[Service]
+User=meshtasticd
+RuntimeDirectory=windrf-mesh-gps
+# What Meshtastic writes, to find out which chip this is, goes nowhere. If gpsd restarts, the port stays
+ExecStart=/usr/bin/socat PTY,link=/run/windrf-mesh-gps/tty,rawer,echo=0,mode=600 SYSTEM:"exec 3<&0; cat <&3 >/dev/null & while sleep 1; do gpspipe -r --nobuffer; done"
+ExecStartPost=/bin/sh -c 'until [ -e /run/windrf-mesh-gps/tty ]; do sleep 0.1; done'
+TimeoutStartSec=10
+# How socat ends when asked to
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes

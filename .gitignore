@@ -1,0 +1,30 @@
+# Local only: rules, notes, work log and reference repos
+do-not-add-to-repo/
+
+# Build output
+esp32-c5-firmware/build/
+esp32-c5-firmware/sdkconfig
+esp32-c5-firmware/sdkconfig.old
+esp32-c5-firmware/managed_components/
+__pycache__/
+*.pyc
+
+# Captures hold other people's device addresses
+*.wrf
+
+# Editor
+.vscode/
+
+# Your own settings. WindRF keeps them in ~/.config/windrf and ~/.local/share/windrf, outside this
+# directory. These lines are a net for copies brought in here by mistake: each says where you live or
+# what you own. See "Your private files" in README.md
+ignore.txt
+private-places
+wardrive-skip
+fud-places
+*-mac
+home-cert.pem
+home-key.pem
+fud.db
+wardrive.db
+*.wigle.csv

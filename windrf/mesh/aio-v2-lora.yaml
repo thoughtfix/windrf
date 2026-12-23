@@ -1,0 +1,13 @@
+# meshtasticd settings for the SX1262 on the HackerGadgets AIO v2 board, and the GPS shared through gpsd.
+# install.sh puts this in /etc/meshtasticd/config.d/.
+Lora:
+  Module: sx1262
+  DIO2_AS_RF_SWITCH: true
+  DIO3_TCXO_VOLTAGE: true
+  IRQ: 26
+  Busy: 24
+  Reset: 25
+  spidev: spidev1.0
+  gpiochip: 0
+GPS:
+  SerialPath: /run/windrf-mesh-gps/tty

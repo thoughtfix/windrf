@@ -1,0 +1,8 @@
+Explanation: Only what the web SDR needs may come from here, so it cannot replace Debian's own packages.
+Package: *
+Pin: origin luarvique.github.io
+Pin-Priority: -1
+
+Package: openwebrx owrx-connector rtl-connector rtl-tcp-connector soapy-connector libowrx-connector python3-csdr libcsdr0 nmux
+Pin: origin luarvique.github.io
+Pin-Priority: 500

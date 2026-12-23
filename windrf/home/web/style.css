@@ -1,0 +1,80 @@
+/* Colors are FUD-Boy's themes. FSTN is its "Inverted amber": dark on amber, like an old LCD. */
+:root, [data-theme=fstn] { --bg:#ffbe18; --fg:#181400; --dim:#6b4406; --hibg:#181400; --hifg:#ffbe18; --red:#9c0000; --onred:#ffbe18; --green:#005500; --alt:#7a4a08 }
+[data-theme=amber]  { --bg:#000; --fg:#ffa500; --dim:#a86400; --hibg:#ffa500; --hifg:#000; --red:#ff3030; --onred:#fff; --green:#00ff00; --alt:#ffd600 }
+[data-theme=matrix] { --bg:#000; --fg:#00ff41; --dim:#00a82b; --hibg:#00ff41; --hifg:#000; --red:#ff3030; --onred:#fff; --green:#00ff41; --alt:#7bff94 }
+[data-theme=ipod]   { --bg:#fff; --fg:#000; --dim:#656765; --hibg:#2566c4; --hifg:#fff; --red:#de0000; --onred:#fff; --green:#007d00; --alt:#2566c4 }
+[data-theme=neon]   { --bg:#100829; --fg:#00e6ff; --dim:#5b95cc; --hibg:#e01488; --hifg:#fff; --red:#ff3030; --onred:#ff0; --green:#00ff00; --alt:#ff5cb8 }
+
+* { box-sizing: border-box }
+html { scrollbar-color: var(--dim) transparent; scrollbar-width: thin }
+[data-theme=amber], [data-theme=matrix], [data-theme=neon] { color-scheme: dark }
+[data-theme=fstn], [data-theme=ipod] { color-scheme: light }
+body { margin: 0; height: 100dvh; display: grid; grid: 1fr 22px / 46px 1fr; background: var(--bg); color: var(--fg); font: 14px/1.35 "DejaVu Sans Mono", "Noto Sans Mono", monospace; overflow: hidden }
+[hidden] { display: none !important }
+button, select, input { font: inherit; color: inherit; background: none; border: 1px solid var(--dim); border-radius: 3px; padding: 4px 10px; cursor: pointer }
+button:disabled { color: var(--dim); cursor: default }
+:focus { outline: none }
+:focus-visible, button.on { background: var(--hibg); color: var(--hifg); border-color: var(--hibg) }
+
+#rail { grid-row: 1; display: flex; flex-direction: column; border-right: 1px solid var(--dim); overflow-y: auto; scrollbar-width: none }
+#rail button { position: relative; border: 0; border-radius: 0; border-left: 3px solid transparent; padding: 0; height: 44px; flex: none; display: grid; place-items: center }
+#rail button[aria-current=page] { border-left-color: var(--fg) }
+#rail button[data-page=settings] { margin-top: auto }
+#rail svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+#rail i { position: absolute; right: 5px; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--green); border: 1px solid var(--bg) }
+#rail i.bad { background: var(--red) }
+
+main { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
+#page { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px }
+#page.full { padding: 0; gap: 0; overflow: hidden }
+#page iframe { border: 0; flex: 1; width: 100%; background: #fff }
+#alarm { background: var(--red); color: var(--onred); padding: 6px 10px; display: flex; gap: 10px; align-items: center; font-weight: bold }
+#alarm button { border-color: currentColor }
+#panel { height: 40%; border-top: 1px solid var(--dim); display: flex; flex-direction: column; background: #000 }
+#panelbar { display: flex; align-items: center; background: var(--bg); padding: 0 4px 0 10px; font-size: 12px }
+#panelbar button { border: 0; padding: 1px 8px }
+.xterm .xterm-viewport { scrollbar-color: var(--dim) transparent; scrollbar-width: thin }
+#term { flex: 1; min-height: 0; padding: 4px 0 0 6px; overflow: hidden }
+.grow { flex: 1 }
+#status { grid-column: 1 / 3; background: var(--hibg); color: var(--hifg); display: flex; gap: 14px; padding: 0 10px; font-size: 12px; line-height: 22px; white-space: nowrap; overflow: hidden }
+#status button { border: 0; padding: 0; line-height: 22px }
+#status button:focus-visible { text-decoration: underline }
+
+h1 { font-size: 15px; margin: 0; text-transform: uppercase; letter-spacing: .05em }
+.bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; flex: none }
+.bar button { padding: 2px 9px }
+.dim { color: var(--dim) } .red { color: var(--red); font-weight: bold } .green { color: var(--green) }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px }
+.tile { border: 1px solid var(--dim); border-radius: 4px; padding: 8px 10px; min-height: 108px; display: flex; flex-direction: column; gap: 4px; text-align: left }
+.tile.on { border-color: var(--fg); border-width: 2px; padding: 7px 9px }
+.tile .bar:last-child { margin-top: auto }
+.tile p { margin: 0; font-size: 12px }
+.counts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; flex: none }
+.counts button { display: flex; justify-content: space-between; padding: 4px 8px }
+.counts b { font-size: 17px }
+table { border-collapse: collapse; width: 100%; font-size: 13px }
+th { text-align: left; color: var(--dim); font-weight: normal; position: sticky; top: -8px; background: var(--bg) }
+td, th { padding: 2px 8px 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px }
+td.n, th.n { text-align: right }
+.boards th { position: static }
+.boards td { white-space: normal; max-width: none; vertical-align: top }
+tbody tr { cursor: pointer } tbody tr:hover { background: color-mix(in srgb, var(--dim) 25%, transparent) }
+tbody tr:focus { background: var(--hibg); color: var(--hifg) }
+tbody tr:focus .dim, tbody tr:focus .red { color: inherit }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; margin: 0 } dt { color: var(--dim) } dd { margin: 0; overflow-wrap: anywhere }
+canvas { width: 100%; flex: 1; min-height: 0; image-rendering: pixelated; background: #000 }
+.axis { display: flex; justify-content: space-between; font-size: 12px; flex: none }
+pre.zuse { margin: 0; line-height: 1.05; font-size: 12px }
+#map { flex: 1; background: var(--bg); min-height: 0 }
+#map .leaflet-control { font: 12px "DejaVu Sans Mono", monospace }
+#map .leaflet-tooltip.node { background: var(--bg); color: var(--fg); border: 1px solid var(--fg); box-shadow: none; padding: 0 3px; font: bold 11px "DejaVu Sans Mono", monospace }
+#map .leaflet-tooltip.node::before { display: none }
+a { color: var(--fg) }
+#map .leaflet-bar a { background: var(--bg); color: var(--fg); border-color: var(--dim) }
+#map .leaflet-bar { border: 1px solid var(--dim); box-shadow: none }
+#map .leaflet-popup-content-wrapper, #map .leaflet-popup-tip { background: var(--bg); color: var(--fg) }
+#cover { position: fixed; inset: 0; background: var(--bg); display: grid; place-content: center; gap: 12px; text-align: center; z-index: 2000 }
+#cover.ask { background: color-mix(in srgb, var(--bg) 80%, transparent) }
+#cover > div { background: var(--bg); border: 2px solid var(--fg); border-radius: 4px; padding: 16px 20px; max-width: 520px; display: grid; gap: 12px }
+#cover .bar { justify-content: center }
+#cover input { text-align: center; font-size: 18px; width: 15em; cursor: text }
