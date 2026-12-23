@@ -30,7 +30,7 @@ Pwnagotchi and drone Remote ID beacons (8) and Remote ID action frames (13), one
 |---|---|
 | `C` | channel, ms listened, frames, deauths, disassocs |
 | `S` | uptime s, free heap, lowest free heap, records dropped, BLE on, paused, band, antenna (`int` or `ext`), scan (`passive` or `active`), guarded channel or 0 |
-| `H` | `windrf-c5`, firmware version, protocol version, ESP-IDF version, why it last started, board (`xiao` or `waveshare`) |
+| `H` | `windrf-c5` (later builds may say `wingman`; WindRF takes both), firmware version, protocol version, ESP-IDF version, why it last started, board (`xiao` or `waveshare`) |
 | `L` | the records after this are this many seconds old, records lost so far |
 | `E` | what failed, error code |
 | `K` | the command just accepted |

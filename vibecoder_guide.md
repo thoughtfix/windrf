@@ -74,7 +74,7 @@ you change that part too.
 | Add or change a page in the window | [recipes/window-page.md](dev/recipes/window-page.md) |
 | Another screen size, or touch | [recipes/screen-size.md](dev/recipes/screen-size.md) |
 | A detection rule or signature | [recipes/detection-rule.md](dev/recipes/detection-rule.md) |
-| The ESP32-C5 sensor firmware | [recipes/c5-firmware.md](dev/recipes/c5-firmware.md) |
+| Wingman, the firmware for the ESP32-C5 sensor | [recipes/wingman.md](dev/recipes/wingman.md) |
 | Something FUD-Firmware sends or can do | [recipes/fud-link.md](dev/recipes/fud-link.md) |
 | Install steps, system software, what the user sets up | [hardware.md](dev/hardware.md), [INSTALL.md](INSTALL.md), `install.sh` |
 | Which part owns what, how the parts talk | [parts.md](dev/parts.md), [architecture.md](architecture.md) |
@@ -83,7 +83,7 @@ you change that part too.
 
 **Do not read**, unless the task is about them: `windrf/home/web/lib/` (minified Leaflet and xterm.js), `LICENSE`,
 `windrf/home/words.txt`, `windrf/fud/data/`. The largest files you may need, `windrf/home/web/app.js`,
-`windrf/fud/tui.py`, `windrf/home/server.py` and `esp32-c5-firmware/main/main.c`, are best searched for the function
+`windrf/fud/tui.py`, `windrf/home/server.py` and `wingman/main/main.c`, are best searched for the function
 you need, not read whole.
 
 ## Keep the documents true
@@ -94,7 +94,7 @@ Update what describes a change in the same commit.
 |---|---|
 | A part's commands or behaviour | its README |
 | A service's answers | its `API.md` |
-| A serial protocol | `esp32-c5-firmware/protocol.md`, or FUD-Firmware's `docs/pc-link.md` |
+| A serial protocol | `wingman/protocol.md`, or FUD-Firmware's `docs/pc-link.md` |
 | What hardware adds | [FEATURES.md](FEATURES.md) |
 | How pieces talk, or who owns a radio | [architecture.md](architecture.md), [dev/parts.md](dev/parts.md) |
 | Hardware support, install steps, system software | [dev/hardware.md](dev/hardware.md), [INSTALL.md](INSTALL.md), `install.sh` |

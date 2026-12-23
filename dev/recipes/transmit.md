@@ -14,7 +14,7 @@ Part of the [vibecoder guide](../../vibecoder_guide.md).
 - Radios: claim the radio with `uses=` so nothing else holds it at the same time. A radio that another service owns is
   borrowed through that service, never opened beside it
 - Boards: FUD-Firmware is a separate project and only listens, by its own rules. A board that must transmit needs other
-  firmware: `esp32-c5-firmware` is WindRF's own and can grow new commands (see [c5-firmware.md](c5-firmware.md)), or
+  firmware: `wingman` is WindRF's own and can grow new commands (see [wingman.md](wingman.md)), or
   use firmware of your own. Its protocol document says what each command sends
 - Tests use fakes and never transmit
 - Laws on transmitting differ by place. Docs and screens say so, and never call a feature legal

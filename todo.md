@@ -83,7 +83,7 @@ Done: the link, `windrf-fud` with nothing else, its detections next to the senso
 - [ ] Let it guard a 2.4 GHz channel, with its Wi-Fi or its nRF24, so the ESP32-C5 can sweep or cover 5 GHz. Needs a new command in FUD-Firmware
 - [ ] With a C5 or S3 sensor connected, take only 433 MHz and jamming from the backpack. Use its Wi-Fi and Bluetooth
   when there is no other sensor
-- [ ] Port the sensor firmware to the ESP32-S3: the same without 5 GHz. Needs its own long run
+- [ ] Wingman for the ESP32-S3: the same without 5 GHz. Needs its own long run. Then other ESP32 boards
 - [ ] Network and Bluetooth device lists over the PC link, so Networks, Bluetooth and wardriving work with only a FUD board. A change in FUD-Firmware
 - [ ] A 915 MHz reading over the PC link, as 433 MHz has. Today 915 MHz is only a waterfall
 - [ ] Tune the CC1101 over the PC link (about 300 to 928 MHz, not only 433 and 915)

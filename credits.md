@@ -10,7 +10,7 @@ What WindRF took from other projects. Add a row in the same commit that takes so
 | FUD-Firmware, thoughtfix | GPL-3.0 | the PC link reader, from `examples/pc-link/fudlink.py` | `windrf/backpack/link.py` |
 | [SquachWatch-CYD](https://github.com/skizzophrenic/SquachWatch-CYD), Talking Sasquach | GPL-3.0 | part of FUD's signature table | `windrf/fud/data/` |
 | FUD-Firmware, thoughtfix | GPL-3.0 | FUD-Boy's theme colors | `windrf/home/web/style.css` |
-| [ESP-IDF](https://github.com/espressif/esp-idf), Espressif | Apache-2.0 | its libraries and bootloader, built into the C5 firmware | `esp32-c5-firmware/prebuilt/` |
+| [ESP-IDF](https://github.com/espressif/esp-idf), Espressif | Apache-2.0 | its libraries and bootloader, built into the C5 firmware | `wingman/prebuilt/` |
 | [xterm.js](https://github.com/xtermjs/xterm.js) 5.5.0 and its fit addon 0.10.0 | MIT | the terminal, unchanged | `windrf/home/web/lib/` |
 | [Leaflet](https://leafletjs.com) 1.9.4 | BSD-2-Clause | the map, unchanged | `windrf/home/web/lib/` |
 | [EFF's short word list](https://www.eff.org/dice) 1 | CC BY 3.0 US | the words of the remote access code, without "yo-yo" | `windrf/home/words.txt` |

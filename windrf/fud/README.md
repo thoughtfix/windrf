@@ -2,7 +2,7 @@
 
 Looks for the same things as [FUD](https://github.com/thoughtfix/FUD-Firmware): cameras, trackers,
 drones, hacker gadgets and Wi-Fi attacks. It listens with a
-[StickS3 or Cardputer that runs FUD-Firmware](../backpack/README.md), with an [ESP32-C5](../../esp32-c5-firmware/README.md), or
+[StickS3 or Cardputer that runs FUD-Firmware](../backpack/README.md), with an [ESP32-C5](../../wingman/README.md), or
 with both. One is enough, and more makes it better:
 
 | | StickS3 | ESP32-C5 | Both |

@@ -78,7 +78,7 @@ One program can use the board at a time, so check `Client.alive("windrf-fud")` f
 | Name | Does |
 |---|---|
 | `Sensor(port, keep_power, backlog)` | all optional. Opens the board chosen with `flash.sh`, and powers the USB rail if it is off. `keep_power` leaves the rail on afterwards. `backlog` starts with what the sensor kept while nobody read |
-| `Sensor.send(command)` | any command in [protocol.md](../../esp32-c5-firmware/protocol.md). Band, antenna, scan and guard are sent again if the board restarts |
+| `Sensor.send(command)` | any command in [protocol.md](../../wingman/protocol.md). Band, antenna, scan and guard are sent again if the board restarts |
 | `Sensor.readline()` | one line, or `""` after a tenth of a second with nothing |
 | `find_port()` | the chosen board's serial port, or None |
 | `ports()` | every Espressif board with built-in USB, `{MAC: port}` |
@@ -104,7 +104,7 @@ ignores the other's. Nothing asked transmits. Boards a running service reads are
 | `ask(port)` | the hello of one board, or None. `DeviceError` if another program holds the port |
 | `hello(line)` | what a hello line says, or None |
 | `describe(board)` | one line of text for a board found. `NAMES` has FUD's board names as people say them |
-| `use_as_sensor(mac, found)` | makes it the sensor, if `look` found it runs the sensor firmware |
+| `use_as_sensor(mac, found)` | makes it the sensor, if `look` found it runs Wingman |
 | `_looked`, `_state`, `_hello_of`, `_usb_ids` | what `look` uses |
 
 Abilities: `wifi`, `wifi5`, `ble`, `cc1101`, `433`, `915`, `nrf24`, `sd`, `ir`, `gps`, `keyboard`, `screen`, `sdr`. Skip any you do

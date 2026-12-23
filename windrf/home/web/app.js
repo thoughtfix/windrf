@@ -241,7 +241,7 @@ function boardsFound(found, looking, look, use) {
         h("td", { title: b.abilities.map(a => ABLE[a] || a).join(", ") }, b.abilities.map(a => ABLE[a] || a).join(", ")),
         h("td", {}, b.role ? `the ${b.role}${b.by ? `, read by ${b.by}` : ""}`
           : b.runs === "FUD-Firmware" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "backpack") }, "Use as backpack")
-          : b.runs === "WindRF sensor" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "sensor") }, "Use as sensor") : ""))))) : null];
+          : b.runs === "Wingman" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "sensor") }, "Use as sensor") : ""))))) : null];
 }
 
 function pageHome(root) {

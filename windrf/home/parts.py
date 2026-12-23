@@ -48,7 +48,7 @@ def on_usb(mac_file, name, how):
 
 
 def no_sensor():
-    return on_usb(SENSOR, "the ESP32-C5", "no ESP32-C5 set up yet. See esp32-c5-firmware/README.md")
+    return on_usb(SENSOR, "the ESP32-C5", "no ESP32-C5 set up yet. See wingman/README.md")
 
 
 def no_detect():

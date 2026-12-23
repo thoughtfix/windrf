@@ -5,7 +5,7 @@ Needs `pyserial`.
 - `CONFIG`, the settings directory, and `DeviceError`, for problems the user can act on
 - `power.py`: the AIO v2 power rails. It sets the pins itself, because `aiov2_ctl LORA on` also
   starts `meshtasticd`
-- `sensor.py`, `protocol.py`: the link to the [ESP32-C5 firmware](../../esp32-c5-firmware/README.md)
+- `sensor.py`, `protocol.py`: the link to the [ESP32-C5 firmware](../../wingman/README.md)
 - `service.py`: how parts and screens talk to a running service, by its name
 
 [API.md](API.md) describes all of it, and the rules every service follows.

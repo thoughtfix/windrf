@@ -4,7 +4,7 @@ import sys
 import time
 
 from .. import __version__
-from ..core.protocol import PROTO_VERSION, parse
+from ..core.protocol import PROTO_VERSION, WINGMAN, parse
 from ..core.sensor import MAC_FILE, Sensor
 from ..core import CONFIG, DeviceError
 from ..core.service import Client, socket_path
@@ -34,7 +34,7 @@ def add_radio_options(p):
     p.add_argument("--antenna", choices=("ext", "int"), default="ext", help="IPEX connector (default) or onboard")
     p.add_argument("--active", action="store_true", help="also ask devices for their names. This transmits")
     p.add_argument("--no-guard", action="store_true", help="give every channel the same time, not mostly your own network's")
-    p.add_argument("--port", help="serial port, if not the board esp32-c5-firmware/flash.sh set up")
+    p.add_argument("--port", help="serial port, if not the board wingman/flash.sh set up")
     p.add_argument("--keep-power", action="store_true", help="leave the USB rail on afterwards")
 
 
@@ -135,10 +135,10 @@ def watch(args):
                         note = "FOLLOWING" if what == "following" else "ALARM" if h.active else "new"
                         print(f"{time.strftime('%H:%M:%S', time.localtime(t))} {note:9} {h.cat:8} {h.label:11} "
                               f"{h.rssi:4} dBm  conf {h.conf}  {mask(h.name)}", flush=True)
-                if eng.hello and first_hello and (eng.hello[0] != "windrf-c5" or int(eng.hello[2]) != PROTO_VERSION):
-                    raise DeviceError(f"sensor speaks {eng.hello}, expected windrf-c5 protocol {PROTO_VERSION}. Reflash it")
+                if eng.hello and first_hello and (eng.hello[0] not in WINGMAN or int(eng.hello[2]) != PROTO_VERSION):
+                    raise DeviceError(f"sensor speaks {eng.hello}, expected Wingman protocol {PROTO_VERSION}. Reflash it")
             if eng.hello is None and not args.replay and t - started > 12:
-                raise DeviceError("the sensor is not running WindRF firmware. Run esp32-c5-firmware/flash.sh")
+                raise DeviceError("the sensor is not running WindRF firmware. Run wingman/flash.sh")
             if live and not live.tick(t):
                 break
             if args.seconds and t - started >= args.seconds:

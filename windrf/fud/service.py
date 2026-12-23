@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..core.protocol import PROTO_VERSION, parse
+from ..core.protocol import PROTO_VERSION, WINGMAN, parse
 from ..core.recorder import Recorder
 from ..core.sensor import MAC_FILE, Sensor
 from ..core import CONFIG, DeviceError, unit
@@ -122,8 +122,8 @@ class Service:
                     raise DeviceError("nothing from the sensor for 20 s")
                 continue
             heard = time.monotonic()
-            if ev.kind == "H" and (ev.fields[0] != "windrf-c5" or int(ev.fields[2]) != PROTO_VERSION):
-                raise DeviceError("the sensor firmware does not match. Run esp32-c5-firmware/flash.sh")
+            if ev.kind == "H" and (ev.fields[0] not in WINGMAN or int(ev.fields[2]) != PROTO_VERSION):
+                raise DeviceError("Wingman on the sensor does not match. Run bin/windrf-flash wingman MAC")
             with self.lock:
                 if not self.sensor_on:
                     self.sensor_on, self.engine.errors = True, []

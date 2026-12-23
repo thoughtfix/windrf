@@ -23,7 +23,7 @@ class Hello(unittest.TestCase):
 
     def test_the_sensor(self):
         b = boards.hello(line("H,windrf-c5,0.5,2,v5.5,power,xiao"))
-        self.assertEqual(("WindRF sensor", "XIAO ESP32-C5"), (b["runs"], b["board"]))
+        self.assertEqual(("Wingman", "XIAO ESP32-C5"), (b["runs"], b["board"]))
 
     def test_anything_else(self):
         for text in ("ordinary log", "$H,fud,v1,1,StickS3,1,1*00", line("D,aabb,B,HAK,H,-61,1,0,41,42"), line("H,other,1,2,3,4,5")):
@@ -76,8 +76,8 @@ class Look(unittest.TestCase):
         self.assertEqual(6, len(found))
 
     def test_only_the_sensor_firmware_makes_a_sensor(self):
-        found = [{"mac": "cc:cc:cc:cc:cc:cc", "runs": "FUD-Firmware"}, {"mac": "ee:ee:ee:ee:ee:ee", "runs": "WindRF sensor"},
-                 {"mac": "bb:bb:bb:bb:bb:bb", "runs": "WindRF sensor"}]
+        found = [{"mac": "cc:cc:cc:cc:cc:cc", "runs": "FUD-Firmware"}, {"mac": "ee:ee:ee:ee:ee:ee", "runs": "Wingman"},
+                 {"mac": "bb:bb:bb:bb:bb:bb", "runs": "Wingman"}]
         with self.assertRaisesRegex(DeviceError, "only a board"):
             boards.use_as_sensor("cc:cc:cc:cc:cc:cc", found)
         with self.assertRaisesRegex(DeviceError, "is the backpack"):
@@ -144,5 +144,5 @@ class Asking(unittest.TestCase):
         fake = mock.Mock(Serial=Port, SerialException=OSError)
         with mock.patch("windrf.core.boards.time.monotonic", lambda: clock[0]):
             b = boards.ask("/dev/x", serial=fake)
-        self.assertEqual("WindRF sensor", b["runs"])
+        self.assertEqual("Wingman", b["runs"])
         self.assertEqual(2, written.count(boards.ASK))

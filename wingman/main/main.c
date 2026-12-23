@@ -1,4 +1,4 @@
-// WindRF sensor for the ESP32-C5. Part of WindRF (thoughtfix, GPL-3.0).
+// Wingman: WindRF's sensor firmware for the ESP32-C5. Part of WindRF (thoughtfix, GPL-3.0).
 //
 // Headless. Hears Wi-Fi (2.4 and 5 GHz) and Bluetooth LE, and reports it to the host over USB.
 // It notices: a network is new, a network changed, deauths are flying. The host judges:
@@ -10,7 +10,7 @@
 // response and Wi-Fi scans send probe requests, both from random addresses made at each start.
 // Nothing is ever advertised or connected to.
 //
-// Wire format: esp32-c5-firmware/protocol.md
+// Wire format: wingman/protocol.md
 #include <stdarg.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -70,7 +70,7 @@ typedef struct {
     char type;              // B, A, N, M or C
     uint32_t at;            // ms since start
     int8_t rssi;
-    uint8_t ch, a, b;       // meaning depends on type, see esp32-c5-firmware/protocol.md
+    uint8_t ch, a, b;       // meaning depends on type, see wingman/protocol.md
     uint8_t mac[6];
     uint16_t len;
     uint8_t data[];

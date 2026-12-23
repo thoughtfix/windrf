@@ -27,7 +27,7 @@ has the same USB power as the ESP32-C5. This part only switches that on, and off
 
 To flash the board, run `stop` first: the service holds its port. `bin/windrf-flash fud MAC` downloads FUD-Firmware's
 latest release and writes its app to that board only (`--new` writes the whole image, for a board new to FUD). Underneath,
-`flash-fud.sh MAC FILE` refuses any board but an ESP32-S3 with that MAC. `flash-fud.sh MAC --backup FILE` saves its
+`flash-fud.sh MAC FILE` refuses any board that does not answer as the build's chip (`CHIP`, ESP32-S3 for today's releases) with that MAC. `flash-fud.sh MAC --backup FILE` saves its
 whole flash first.
 
 ## For other parts

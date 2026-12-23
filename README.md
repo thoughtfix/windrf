@@ -5,7 +5,7 @@ Wind, like a clock.
 A set of radio tools for the ClockworkPi uConsole. Each part stands alone, with its own command,
 code and tests. `windrf-home` brings them together in one window.
 
-Version 0.50b. Early, and tested on one uConsole.
+Version 0.51b. Early, and tested on one uConsole.
 
 ![Listen: weather radio on OpenWebRX+, used from a browser on another computer](docs/screenshots/listen.png)
 
@@ -26,7 +26,7 @@ What they stand on:
 
 | Directory | Holds |
 |---|---|
-| [esp32-c5-firmware](esp32-c5-firmware/README.md) | firmware that makes the ESP32-C5 a Wi-Fi and Bluetooth LE sensor |
+| [wingman](wingman/README.md) | firmware that makes the ESP32-C5 a Wi-Fi and Bluetooth LE sensor |
 | [windrf/core](windrf/core/README.md) | settings, power rails, the link to the ESP32-C5, and how parts talk |
 
 [FEATURES.md](FEATURES.md) says what each piece of hardware adds. [architecture.md](architecture.md) shows how they fit together and talk.
@@ -58,7 +58,7 @@ FUD-Firmware on USB is enough for `windrf-fud`, and so is an ESP32-C5. `windrf-h
 
 [INSTALL.md](INSTALL.md) has the hardware, `install.sh` for what WindRF stands on, and what to save before reinstalling.
 In short: `./install.sh add basic`, or `add uconsole` on a uConsole with the AIO v2 board, then `bin/windrf-flash` for
-[the StickS3](windrf/backpack/README.md), [the ESP32-C5](esp32-c5-firmware/README.md), or both. `./install.sh remove`
+[the StickS3](windrf/backpack/README.md), [the ESP32-C5](wingman/README.md), or both. `./install.sh remove`
 undoes any part.
 
     bin/windrf-radio-test

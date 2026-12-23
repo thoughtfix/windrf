@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..core.protocol import PROTO_VERSION, parse
+from ..core.protocol import PROTO_VERSION, WINGMAN, parse
 from ..core.sensor import Sensor
 from ..core import DeviceError
 from ..core.service import Client
@@ -74,9 +74,9 @@ def c5():
                 return Result(FAIL, f"{damaged} of {lines} lines damaged. Check its USB cable and plug")
 
         if not until(lambda ev: ev.kind == "H", 8):
-            return bad_link() or Result(FAIL, "no WindRF firmware answering. Run esp32-c5-firmware/flash.sh")
-        if hello[0] != "windrf-c5" or int(hello[2]) != PROTO_VERSION:
-            return Result(FAIL, "firmware does not match. Run esp32-c5-firmware/flash.sh")
+            return bad_link() or Result(FAIL, "no WindRF firmware answering. Run wingman/flash.sh")
+        if hello[0] not in WINGMAN or int(hello[2]) != PROTO_VERSION:
+            return Result(FAIL, "firmware does not match. Run wingman/flash.sh")
         # Cleared last, so nothing heard on another antenna counts.
         for cmd in ("antenna ext", "band 2", "guard off", "clear"):
             s.send(cmd)

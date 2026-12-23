@@ -2,10 +2,10 @@
 do-not-add-to-repo/
 
 # Build output
-esp32-c5-firmware/build/
-esp32-c5-firmware/sdkconfig
-esp32-c5-firmware/sdkconfig.old
-esp32-c5-firmware/managed_components/
+wingman/build/
+wingman/sdkconfig
+wingman/sdkconfig.old
+wingman/managed_components/
 __pycache__/
 *.pyc
 

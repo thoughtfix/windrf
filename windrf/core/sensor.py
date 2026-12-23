@@ -5,7 +5,7 @@ from pathlib import Path
 
 from . import CONFIG, DeviceError, power
 
-MAC_FILE = CONFIG / "c5-mac"          # written by esp32-c5-firmware/flash.sh
+MAC_FILE = CONFIG / "c5-mac"          # written by wingman/flash.sh
 BY_ID = Path("/dev/serial/by-id")
 
 
@@ -40,7 +40,7 @@ class Sensor:
     def __enter__(self):
         import serial
         if not self.port and not MAC_FILE.exists():
-            raise DeviceError("no sensor set up yet. Run esp32-c5-firmware/flash.sh first")
+            raise DeviceError("no sensor set up yet. Run wingman/flash.sh first")
         if not self.port and power.is_on("USB") is False:
             power.switch("USB", True)
             self.switched = True

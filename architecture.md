@@ -16,14 +16,14 @@ What exists in WindRF so far, and how the pieces talk. [README.md](README.md) sa
     |                       windrf/core: Sensor             service        |
     +--------------------------------|-------------------------|-----------+
               USB serial, text lines |                         |
-                     ESP32-C5 running esp32-c5-firmware     StickS3 or Cardputer ADV
+                     ESP32-C5 running wingman     StickS3 or Cardputer ADV
                                      |                      running FUD-Firmware
                          Wi-Fi and Bluetooth LE                |
                                                             sub-GHz, 2.4 GHz, Wi-Fi, Bluetooth LE
 
 | Piece | Where | State | Does |
 |---|---|---|---|
-| Sensor firmware | [esp32-c5-firmware](esp32-c5-firmware/README.md) | works | hears Wi-Fi and Bluetooth LE, reports it all, judges nothing |
+| Wingman, the sensor firmware | [wingman](wingman/README.md) | works | hears Wi-Fi and Bluetooth LE, reports it all, judges nothing |
 | Shared code | [windrf/core](windrf/core/README.md) | works | the link to the sensor, power rails, how parts talk |
 | Detector | [windrf/fud](windrf/fud/README.md) | works | decides what is unwelcome, keeps history, shows it |
 | Backpack | [windrf/backpack](windrf/backpack/README.md) | works | reads a board with FUD-Firmware, passes on what it detects, shows waterfalls |
@@ -40,7 +40,7 @@ What exists in WindRF so far, and how the pieces talk. [README.md](README.md) sa
 
 | Between | Carried by | Documented in |
 |---|---|---|
-| ESP32-C5 and Pi | USB serial, one checksummed text line per record | [protocol.md](esp32-c5-firmware/protocol.md) |
+| ESP32-C5 and Pi | USB serial, one checksummed text line per record | [protocol.md](wingman/protocol.md) |
 | Backpack board and Pi | USB serial, one checksummed text line per message | `docs/pc-link.md` in FUD-Firmware |
 | A service and its screens, or another part | Unix socket, one JSON object per line | [core API](windrf/core/API.md) for the rules, [fud API](windrf/fud/API.md) for the detector, [backpack API](windrf/backpack/API.md) |
 | The window and everything else | HTTP on this machine, or encrypted on the network if you allow it | [home](windrf/home/README.md) |
@@ -116,5 +116,5 @@ socket, then `scan active` on the serial line.
 - **A part**: a directory in `windrf/` with a README and tests, and a command `bin/windrf-<part>`. If it
   runs in the background it answers on its own socket, with an `API.md` like the detector's
 - **A screen**: use `Fud` and the [fud API](windrf/fud/API.md). Nothing else is needed
-- **A sensor feature**: add it to the firmware and [protocol.md](esp32-c5-firmware/protocol.md), then
+- **A sensor feature**: add it to the firmware and [protocol.md](wingman/protocol.md), then
   `core/protocol.py`. Raise the protocol version if older code would misread it

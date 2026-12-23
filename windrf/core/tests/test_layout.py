@@ -16,7 +16,7 @@ class Layout(unittest.TestCase):
 
     def test_links_between_documents_work(self):
         repo = ROOT.parent
-        docs = [*repo.glob("*.md"), *repo.glob("esp32-c5-firmware/*.md"), *repo.glob("dev/**/*.md"), *ROOT.rglob("*.md")]
+        docs = [*repo.glob("*.md"), *repo.glob("wingman/*.md"), *repo.glob("dev/**/*.md"), *ROOT.rglob("*.md")]
         self.assertGreater(len(docs), 8)
         for doc in docs:
             for link in re.findall(r"\]\(([^)#]+)\)", doc.read_text()):

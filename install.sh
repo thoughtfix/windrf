@@ -88,7 +88,7 @@ gps() {
 }
 
 firmware() {
-  # esptool 5, for windrf-flash: FUD-Firmware on a StickS3 or Cardputer ADV, and the sensor firmware on the ESP32-C5.
+  # esptool 5, for windrf-flash: FUD-Firmware on a StickS3 or Cardputer ADV, and Wingman on the ESP32-C5.
   apt_get pipx
   pipx list --short 2>/dev/null | grep -q '^esptool ' || note pipx esptool
   run pipx install --force 'esptool>=5'

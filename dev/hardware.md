@@ -7,7 +7,7 @@ Part of the [vibecoder guide](../vibecoder_guide.md). Read it when a task touche
 | | |
 |---|---|
 | Required | A Raspberry Pi with Debian 13 (trixie) or Raspberry Pi OS (trixie), 64-bit |
-| For detection | An M5StickS3 or Cardputer ADV with FUD-Firmware v0.70b or later, or a Seeed XIAO ESP32-C5 (or Waveshare ESP32-C5-Zero) with `esp32-c5-firmware`, or both |
+| For detection | An M5StickS3 or Cardputer ADV with FUD-Firmware v0.70b or later, or a Seeed XIAO ESP32-C5 (or Waveshare ESP32-C5-Zero) with `wingman`, or both |
 | Optional | A Pingequa RF pack (CC1101 and nRF24) on the FUD board. Any RTL-SDR. Any GPS that `gpsd` reads. An SX1262 LoRa radio for `meshtasticd` |
 | Built and tested on | A uConsole with a CM5 and the HackerGadgets AIO v2 board (GPS, SX1262 LoRa, RTL-SDR, power rails), a XIAO ESP32-C5 on its internal USB, and an M5StickS3 and Cardputer ADV with RF packs |
 
@@ -18,7 +18,7 @@ Part of the [vibecoder guide](../vibecoder_guide.md). Read it when a task touche
 | Hardware | Talks through | Code | Contract |
 |---|---|---|---|
 | Any ESP32 board on USB: what it is and can do | USB serial, each board's own hello | `windrf/core/boards.py` | [core API](../windrf/core/API.md), "What is on USB" |
-| ESP32-C5 sensor | USB serial, text lines | `esp32-c5-firmware/main/main.c`, `windrf/core/sensor.py`, `windrf/core/protocol.py` | [protocol.md](../esp32-c5-firmware/protocol.md) |
+| ESP32-C5 sensor | USB serial, text lines | `wingman/main/main.c`, `windrf/core/sensor.py`, `windrf/core/protocol.py` | [protocol.md](../wingman/protocol.md) |
 | M5StickS3, Cardputer ADV with FUD-Firmware, and its RF pack | USB serial, FUD's PC link | `windrf/backpack/link.py`, `service.py`, `windrf/fud/pack.py` | [backpack API](../windrf/backpack/API.md), and `docs/pc-link.md` in FUD-Firmware |
 | AIO v2 power rails (GPS, LORA, SDR, USB) | GPIO pins | `windrf/core/power.py` | [core API](../windrf/core/API.md) |
 | GPS | `gpsd` | `windrf/gps/service.py` | [gps README](../windrf/gps/README.md) |
@@ -46,7 +46,7 @@ them and reads what they say. It does not talk to that hardware itself.
 | `aiov2_ctl` | AIO v2 power, for people who use it by hand | `./install.sh add aiov2-ctl`, from HackerGadgets | WindRF sets the pins itself, because `aiov2_ctl LORA on` also starts `meshtasticd` |
 | `esptool` 5 | flashing both kinds of board | `./install.sh add firmware`, with `pipx` | |
 | FUD-Firmware v0.70b or later | the M5StickS3 and Cardputer ADV | `bin/windrf-flash fud MAC`, from the GitHub releases of thoughtfix/FUD-Firmware | its PC link is how WindRF reads it |
-| ESP-IDF 5.5 | building `esp32-c5-firmware` | by the user, see its README | not needed to flash it: `prebuilt/` |
+| ESP-IDF 5.5 | building `wingman` | by the user, see its README | not needed to flash it: `prebuilt/` |
 | Leaflet 1.9.4, xterm.js 5.5.0 | the map, the terminal panel | in `windrf/home/web/lib/`, unchanged | see [credits.md](../credits.md) |
 
 `install.sh` has one function per part, and `add`, `remove` and `status`. A part changes the system only through its
@@ -66,8 +66,8 @@ missing in words.
 | `sudo` without a password, for the parts that start system services (mesh, planes, sdr) | said in [INSTALL.md](../INSTALL.md) |
 | `gpsd` read only, and which device it reads (`DEVICES` in `/etc/default/gpsd`) | `./install.sh add gps` sets `-b` and finds a GPS on USB; `add aio` sets `/dev/ttyAMA0`, the AIO v2 GPS. `windrf/gps/back-to-nmea.py` repairs a receiver `gpsd` changed |
 | Which ESP32-C5 is the sensor, which FUD board is the backpack | Test for RF devices in Settings, or `bin/windrf-backpack use`. Kept in `~/.config/windrf/c5-mac` and `backpack-mac` |
-| Flashing FUD-Firmware | `bin/windrf-flash fud MAC`, which downloads the latest release and refuses any other board or chip. `windrf/backpack/flash-fud.sh MAC --backup FILE` first |
-| Flashing the C5 sensor | `bin/windrf-flash c5 MAC`, prebuilt, or `esp32-c5-firmware/flash.sh` to build it, see its README |
+| Flashing FUD-Firmware | `bin/windrf-flash fud MAC`, which downloads the latest release, picks the build by the board's chip, and asks three times. `windrf/backpack/flash-fud.sh MAC --backup FILE` first |
+| Flashing Wingman | `bin/windrf-flash wingman MAC [xiao-c5\|c5-zero]`, prebuilt, asking three times, or `wingman/flash.sh` to build it, see its README. The `build` function in `bin/windrf-flash` lists which firmware is built for which chip |
 | The AIO v2 board's UART, SPI and power pins | `./install.sh add aio`: `/boot/firmware/config.txt`, and `~/.config/windrf/board` saying `aio-v2` |
 | The LoRa radio's pins and region | `./install.sh add mesh` puts `windrf/mesh/aio-v2-lora.yaml` in `meshtasticd`'s `config.d`. Other radios need their own file |
 | Offline maps | `bin/windrf-maps get`, or the Map page |

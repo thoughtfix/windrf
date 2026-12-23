@@ -3,7 +3,8 @@
 # windrf/backpack/flash-fud.sh MAC --backup whole.bin  reads the whole 8 MB flash first
 # windrf/backpack/flash-fud.sh MAC NAME.factory.bin    writes a whole image at 0x0, for a board new to FUD. Erases its settings
 #
-# MAC is the board's, as in /dev/serial/by-id/. Only an ESP32-S3 is written: a StickS3 or a Cardputer ADV.
+# MAC is the board's, as in /dev/serial/by-id/. CHIP=esp32s3 (the default: FUD-Firmware's releases are ESP32-S3 builds
+# today) is the chip the file was built for; the board must answer as that chip with that MAC, or nothing is written.
 # Needs esptool 5 (pip install esptool), or ESPTOOL=path.
 set -eu
 [ $# -ge 2 ] || { sed -n 2,7p "$0" | cut -c3-; exit 2; }
@@ -16,13 +17,14 @@ if [ -S "$SOCK" ] && grep -qi "$MAC" "$HOME/.config/windrf/backpack-mac" 2>/dev/
 fi
 ET="${ESPTOOL:-$(command -v esptool || echo "$HOME/.local/bin/esptool")}"
 low=$(echo "$MAC" | tr A-F a-f)
-# The chip must answer as an ESP32-S3 with this MAC. The port's own name holds the MAC, so match the MAC line only.
-info=$("$ET" --chip esp32s3 --port "$PORT" read-mac 2>&1) || { echo "not an ESP32-S3, or it did not answer: nothing written"; exit 1; }
+# The board must answer as the build's chip with this MAC. The port's own name holds the MAC, so match the MAC line only.
+CHIP=${CHIP:-esp32s3}
+info=$("$ET" --chip "$CHIP" --port "$PORT" read-mac 2>&1) || { echo "not an $CHIP, which this build is for, or it did not answer: nothing written"; exit 1; }
 echo "$info" | grep -qiE "^(BASE )?MAC: *$low\$" || { echo "wrong board, nothing written"; exit 1; }
 if [ "$2" = --backup ]; then
   [ $# -ge 3 ] || { echo "where should the backup go?"; exit 2; }
-  "$ET" --chip esp32s3 --port "$PORT" read-flash 0 0x800000 "$3"
+  "$ET" --chip "$CHIP" --port "$PORT" read-flash 0 ALL "$3"
 else
   case "$2" in *.factory.bin) AT=0x0 ;; *) AT=0x10000 ;; esac
-  "$ET" --chip esp32s3 --port "$PORT" write-flash "$AT" "$2"
+  "$ET" --chip "$CHIP" --port "$PORT" write-flash "$AT" "$2"
 fi

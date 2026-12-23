@@ -1,28 +1,106 @@
 #!/bin/sh
-# windrf-flash                     lists the ESP32 boards on USB, by MAC
-# windrf-flash fud MAC             FUD-Firmware's latest release, its app only: the board keeps its settings
-# windrf-flash fud MAC --new       its whole image, for a board that does not run FUD yet. Erases what is on it
-# windrf-flash fud MAC FILE        a FUD-Firmware file you have, .app.bin or .factory.bin
-# windrf-flash c5 MAC              WindRF's sensor firmware on an ESP32-C5, which becomes the sensor
+# windrf-flash                         lists the ESP32 boards on USB: MAC, and what each says it runs
+# windrf-flash wingman MAC [BOARD]     Wingman: data for WindRF only, over USB, for boards loose or built in. It becomes
+#                                      the sensor. BOARD: xiao-c5 (the default) or c5-zero
+# windrf-flash fud MAC                 FUD-Firmware: a device of its own, with a screen. Its latest release, the app
+#                                      only: the board keeps its settings
+# windrf-flash fud MAC --new           its whole image, for a board that does not run FUD yet
+# windrf-flash fud MAC FILE            a FUD-Firmware file you have, .app.bin or .factory.bin
 #
-# Writes only the board named, and only if it is the right chip: an ESP32-S3 (StickS3, Cardputer ADV) for FUD,
-# an ESP32-C5 for the sensor. Needs esptool 5: ./install.sh add firmware
+# Neither firmware is tied to a chip. The board's chip picks the build, and it stops if there is none for that chip yet.
+# Before writing it reads the board and asks three times: is this the board, may what is on it go, and its MAC typed
+# back. It offers to save the whole flash first. Needs esptool 5 (./install.sh add firmware) and a terminal.
 set -eu
 here=$(dirname "$(readlink -f "$0")")/..
-usage() { sed -n 2,9p "$0" | cut -c3-; exit 2; }
+usage() { sed -n 2,13p "$0" | cut -c3-; exit 2; }
+ET=$(command -v esptool || echo "$HOME/.local/bin/esptool")
+RUN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/windrf
+
 # On the AIO v2 board, the internal USB port (the ESP32-C5 behind it) has a power pin: on while this runs, as it was after.
-board=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/windrf/board" 2>/dev/null || { command -v aiov2_ctl >/dev/null && echo aio-v2; } || true)
+board=$(cat "$CONF/board" 2>/dev/null || { command -v aiov2_ctl >/dev/null && echo aio-v2; } || true)
 if [ "$board" = aio-v2 ] && ! pinctrl get 23 | grep -q '| hi'; then
   pinctrl set 23 op dh; trap 'pinctrl set 23 op dl' EXIT; sleep 3
 fi
 boards() { ls /dev/serial/by-id 2>/dev/null | sed -n 's/^usb-Espressif_USB_JTAG_serial_debug_unit_\(.*\)-if00$/\1/p'; }
+port() { echo "/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_$1-if00"; }
+runs() {   # what the board says it runs, without restarting it
+  PYTHONPATH="$here" python3 -c "
+import sys
+from windrf.core import boards
+try:
+    b = boards.ask(sys.argv[1])
+    print(f\"{b['runs']} {b['firmware']}, {b['board']}\" if b else 'nothing WindRF knows')
+except Exception as e:
+    print('not readable now:', e)" "$(port "$1")" 2>/dev/null
+}
+ask() { printf "%s " "$1"; read -r a; [ "$a" = "$2" ]; }
+# build FIRMWARE CHIP: whether WindRF has that firmware built for that chip. Add a line as builds appear
+build() {
+  case "$1:$2" in
+    wingman:ESP32-C5) return 0 ;;     # wingman/prebuilt/, or built from wingman/ with ESP-IDF
+    fud:ESP32-S3) return 0 ;;         # FUD-Firmware's GitHub releases
+    *) return 1 ;;
+  esac
+}
+
+# check MAC FIRMWARE WHAT: reads the board, finds the build for its chip, then the three questions. Exits unless all
+# three are answered. Sets $got, the board's chip.
+check() {
+  mac=$(echo "$1" | tr a-f A-F) fw=$2 what=$3
+  [ -t 0 ] || { echo "windrf-flash asks before writing, so it needs a terminal"; exit 1; }
+  [ -e "$(port "$mac")" ] || { echo "no board $mac is connected. bin/windrf-flash lists them"; exit 1; }
+  for svc in windrf-fud:c5-mac windrf-backpack:backpack-mac; do
+    if [ -S "$RUN/${svc%%:*}.sock" ] && grep -qi "$mac" "$CONF/${svc#*:}" 2>/dev/null; then
+      echo "${svc%%:*} is reading this board. Stop it first: bin/${svc%%:*} stop"; exit 1
+    fi
+  done
+  [ -x "$ET" ] || { echo "esptool 5 is missing: ./install.sh add firmware"; exit 1; }
+  now=$(runs "$mac")
+  info=$("$ET" --port "$(port "$mac")" --after hard-reset flash-id 2>&1) || { echo "the board did not answer esptool. Nothing written"; exit 1; }
+  got=$(echo "$info" | sed -n 's/^Chip type: *\(ESP32-[A-Z0-9]*\).*/\1/p' | head -1)
+  [ -n "$got" ] || got=$(echo "$info" | sed -n 's/.*Detecting chip type\.\.\. *\(ESP32-[A-Z0-9]*\).*/\1/p' | head -1)
+  size=$(echo "$info" | sed -n 's/.*flash size: *\([0-9]*MB\).*/\1/p' | head -1)
+  echo
+  echo "  Board:     $mac"
+  echo "  Chip:      ${got:-unknown}, ${size:-unknown} flash"
+  echo "  Runs now:  $now"
+  echo "  Will get:  $what"
+  echo
+  [ -n "$got" ] || { echo "esptool did not say which chip it is. Nothing written."; exit 1; }
+  got=$(echo "$got" | sed 's/^\(ESP32-[A-Z][0-9]\).*/\1/')     # the family: ESP32-C5HR8 is an ESP32-C5
+  build "$fw" "$got" || { echo "There is no $fw build for the $got in WindRF yet. Nothing written."; exit 1; }
+  grep -qi "$mac" "$CONF/c5-mac" 2>/dev/null && [ "$fw" != wingman ] && echo "  This board is your WindRF sensor now."
+  ask "1 of 3. Is this the board you mean? [yes/no]" yes || { echo "Nothing written."; exit 1; }
+  ask "2 of 3. What it runs now will be replaced. Go on? [yes/no]" yes || { echo "Nothing written."; exit 1; }
+  tail=$(echo "$mac" | cut -c13-17)
+  ask "3 of 3. Type the end of its MAC, $tail, to write:" "$tail" || { echo "That does not match. Nothing written."; exit 1; }
+  if ask "Save its whole flash first, to put it back later? [yes/no]" yes; then
+    dir=${XDG_DATA_HOME:-$HOME/.local/share}/windrf/backups; mkdir -p "$dir"
+    out="$dir/$(echo "$mac" | tr -d :)-$(date +%Y%m%d-%H%M%S).bin"
+    sleep 2
+    "$ET" --port "$(port "$mac")" read-flash 0 ALL "$out" | tail -1
+    echo "Saved: $out. To put it back: $ET --port $(port "$mac") write-flash 0 $out"
+  fi
+  sleep 2
+}
 
 case "${1:-}" in
   "")
     echo "ESP32 boards on USB:"
-    boards | sed 's/^/  /'
+    for m in $(boards); do echo "  $m  $(runs "$m")"; done
     [ -n "$(boards)" ] || echo "  none"
-    echo "What each runs: Settings, Test for RF devices, in windrf-home. Or bin/windrf-backpack use"
+    ;;
+  wingman|c5)
+    [ $# -ge 2 ] || usage
+    kind=${3:-xiao-c5}
+    case $kind in
+      xiao-c5) name="Seeed XIAO ESP32-C5" ;;
+      c5-zero) name="Waveshare ESP32-C5-Zero" ;;
+      *) echo "Wingman's builds so far: xiao-c5, c5-zero (both ESP32-C5). More chips and boards come later"; exit 2 ;;
+    esac
+    check "$2" wingman "Wingman $(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' "$here/wingman/main/main.c") for the $name. It becomes the sensor"
+    exec "$here/wingman/flash.sh" --adopt "$(echo "$2" | tr a-f A-F)"
     ;;
   fud)
     [ $# -ge 2 ] || usage
@@ -38,18 +116,11 @@ for a in json.load(sys.stdin)['assets']:
       [ -n "$url" ] || { echo "no .$kind.bin in FUD-Firmware's latest release"; exit 1; }
       file=$cache/$(basename "$url")
       [ -s "$file" ] || curl -fL -o "$file" "$url"
-      echo "FUD-Firmware: $(basename "$file")"
     fi
-    if [ "${file%.factory.bin}" != "$file" ]; then
-      printf "This erases the board's flash and its settings. Type yes to go on: "
-      read -r ok; [ "$ok" = yes ] || { echo "Nothing written."; exit 1; }
-    fi
-    "$here/windrf/backpack/flash-fud.sh" "$mac" "$file"
+    case "$file" in *.factory.bin) how="the whole image: its settings go too" ;; *) how="the app only: its settings stay" ;; esac
+    check "$mac" fud "FUD-Firmware $(basename "$file"), $how"
+    CHIP=$(echo "$got" | tr A-Z a-z | tr -d -) "$here/windrf/backpack/flash-fud.sh" "$mac" "$file"
     echo "Done. Make it the backpack: Settings, Test for RF devices, or bin/windrf-backpack use $mac"
-    ;;
-  c5)
-    [ $# -eq 2 ] || usage
-    exec "$here/esp32-c5-firmware/flash.sh" --adopt "$2"
     ;;
   *) usage ;;
 esac

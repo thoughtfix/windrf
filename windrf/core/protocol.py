@@ -1,7 +1,8 @@
-"""Reads the sensor's line protocol. See esp32-c5-firmware/protocol.md."""
+"""Reads the sensor's line protocol. See wingman/protocol.md."""
 from dataclasses import dataclass, field
 
 PROTO_VERSION = 2
+WINGMAN = ("windrf-c5", "wingman")      # the names Wingman gives in its hello. Later builds say wingman
 # Names for the fields of the S and H records, in order.
 STATUS = ("uptime", "free", "lowest_free", "lost", "ble", "paused", "band", "antenna", "scan", "guard")
 HELLO = ("sensor", "firmware", "protocol", "idf", "reset", "board")

@@ -608,7 +608,7 @@ class Tui:
         e = self.eng
         lines = [f"windrf-fud {__version__}", "Find Unwelcome Devices. A clue, not proof.", ""]
         if e.hello:
-            lines.append(f"Sensor firmware {e.hello[1]}, up {ago(int(self.radio(0, '0')))}")
+            lines.append(f"Wingman {e.hello[1]}, up {ago(int(self.radio(0, '0')))}")
             lines.append(f"Antenna {self.radio(7)}, {self.radio(3)} records dropped, {int(self.radio(1, '0')) // 1024} KB free")
         lines += ["", "From FUD-Firmware and FUD-Boy, GPL-3.0.", "Thanks: SquachWatch-CYD"]
         rows = [self.back_row(w)] + [row(w, [(" " + x, None)], DIM) for x in lines]

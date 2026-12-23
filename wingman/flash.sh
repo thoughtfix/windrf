@@ -1,7 +1,7 @@
 #!/bin/bash
-# Build and flash the ESP32-C5 sensor.
-#   esp32-c5-firmware/flash.sh                 build, check the board, flash
-#   esp32-c5-firmware/flash.sh --adopt MAC     remember this board as the WindRF sensor, then the same
+# Build and flash Wingman onto the ESP32-C5 sensor. Most people use bin/windrf-flash wingman MAC instead.
+#   wingman/flash.sh                 build, check the board, flash
+#   wingman/flash.sh --adopt MAC     remember this board as the WindRF sensor, then the same
 # Flashes only the remembered MAC, and only if it is an ESP32-C5 with 4 MB or more.
 # Without ESP-IDF it flashes prebuilt/ instead of building, with esptool 5 (./install.sh add firmware).
 set -euo pipefail
@@ -10,7 +10,7 @@ conf="$HOME/.config/windrf/c5-mac"
 idf="${IDF_PATH:-$HOME/esp/esp-idf}"
 
 if [ "${1:-}" = --adopt ]; then
-  [[ "${2:-}" =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]] || { echo "usage: esp32-c5-firmware/flash.sh --adopt AA:BB:CC:DD:EE:FF"; exit 1; }
+  [[ "${2:-}" =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]] || { echo "usage: wingman/flash.sh --adopt AA:BB:CC:DD:EE:FF"; exit 1; }
   mkdir -p "$(dirname "$conf")"; echo "${2^^}" > "$conf"
 fi
 
@@ -26,7 +26,7 @@ wait_for() { for _ in $(seq 48); do boards | grep -qi "$1" && return 0; sleep 0.
 if [ ! -f "$conf" ]; then
   wait_for . || true
   echo "No sensor board chosen yet. Connected Espressif boards:"; boards | sed 's/^/  /'
-  echo "Choose one with: esp32-c5-firmware/flash.sh --adopt MAC"; exit 1
+  echo "Choose one with: wingman/flash.sh --adopt MAC"; exit 1
 fi
 mac=$(cat "$conf")
 wait_for "$mac" || { echo "Board $mac is not connected."; exit 1; }

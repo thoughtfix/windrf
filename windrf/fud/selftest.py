@@ -158,7 +158,7 @@ def run(args):
                 ev = parse(s.readline())
                 accepted = ev is not None and ev.kind == "K" and ev.fields == [scan]
             if not accepted:
-                raise DeviceError("the sensor firmware is too old. Run esp32-c5-firmware/flash.sh")
+                raise DeviceError("Wingman on the sensor is too old. Run bin/windrf-flash wingman MAC")
             print(f"Sending {len(names)} test signals from the Pi's Bluetooth. Sensor: {scan}", flush=True)
             if args.passive and not args.only:
                 print(f"Left out {len(STYLES) - len(names)} known only by name: a passive scan cannot hear those", flush=True)

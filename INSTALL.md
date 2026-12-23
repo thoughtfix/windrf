@@ -33,8 +33,8 @@ Copy these somewhere safe first. None of them are in this repository, and some s
 2. Get WindRF. The repository is private, so sign in to GitHub first. The release:
 
        sudo apt install gh && gh auth login
-       gh release download v0.50b -R thoughtfix/windrf -p 'windrf-0.50b.tar.gz'
-       tar xf windrf-0.50b.tar.gz && mv windrf-0.50b ~/windrf && cd ~/windrf
+       gh release download v0.51b -R thoughtfix/windrf -p 'windrf-0.51b.tar.gz'
+       tar xf windrf-0.51b.tar.gz && mv windrf-0.51b ~/windrf && cd ~/windrf
 
    Or the newest code: `gh repo clone thoughtfix/windrf ~/windrf`
 
@@ -66,14 +66,19 @@ Copy these somewhere safe first. None of them are in this repository, and some s
    another added part still needs stays. `./install.sh status` says what is added. Nothing it adds starts at boot.
    Log out and in once after `base`, and restart once after `aio`.
 
-4. The boards. `bin/windrf-flash` lists the ESP32 boards on USB, and writes only the board you name, after checking its chip:
+4. The boards. `bin/windrf-flash` lists the ESP32 boards on USB and what each runs, and writes only the board you name:
 
-       bin/windrf-flash fud MAC          # StickS3 or Cardputer ADV: FUD-Firmware's latest release
+       bin/windrf-flash wingman MAC      # Wingman: a board that only feeds WindRF over USB. XIAO ESP32-C5 by default
+       bin/windrf-flash fud MAC          # FUD-Firmware: a device of its own, with a screen, such as a StickS3
        bin/windrf-flash fud MAC --new    # the same, for a board that does not run FUD yet. Erases it
-       bin/windrf-flash c5 MAC           # ESP32-C5: WindRF's sensor firmware, prebuilt
 
-   Then in the window, Settings, Test for RF devices: make the FUD board the backpack. The C5 is the sensor already.
-   To build the C5's firmware yourself, see [esp32-c5-firmware](esp32-c5-firmware/README.md)
+   Neither firmware is tied to a chip. The board's chip picks the build: today Wingman is built for the ESP32-C5 and
+   FUD-Firmware's releases for the ESP32-S3, and it says so if a board has no build yet. Before writing it shows the
+   board, asks three times (is it the board, may what is on it go, and the end of its MAC typed back), and offers to
+   save the whole flash first.
+
+   Then in the window, Settings, Test for RF devices: make the FUD board the backpack. A Wingman board is the sensor already.
+   To build the C5's firmware yourself, see [wingman](wingman/README.md)
 
 5. Put your copies back: `~/.config/windrf/`, `~/.local/share/windrf/`, the maps, and for Meshtastic and OpenWebRX+,
    their files with `sudo` while the service is stopped. Or start over: `bin/windrf-wardrive home` makes the private
