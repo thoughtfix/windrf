@@ -1,5 +1,14 @@
 # Install
 
+## Two ways to install
+
+- **The full suite, on a uConsole with the AIO v2 board.** Start from a uConsole that already works: its screen and
+  keyboard, and the AIO v2 board set up and tested with [HackerGadgets' instructions and `aiov2_ctl`](https://github.com/hackergadgets/aiov2_ctl),
+  so that its GPS, LoRa and SDR each come on and off. WindRF does not set that up; it builds on it. Then `./install.sh`
+  offers the full suite by itself.
+- **Basic, on any Raspberry Pi.** Very little: the window, maps, and boards on USB (FUD-Firmware and Wingman), plus a
+  GPS on USB if you have one. Add Planes and Listen for a USB RTL-SDR.
+
 ## Hardware
 
 | | Needed for |
@@ -29,8 +38,8 @@ Copy these somewhere safe first. None of them are in this repository, and some s
 
 ## Install
 
-1. Install Raspberry Pi OS (trixie), 64-bit, with the desktop. On a uConsole, use an image that runs its screen and
-   keyboard. WindRF needs nothing from HackerGadgets or ClockworkPi beyond that
+1. Install Raspberry Pi OS (trixie), 64-bit, with the desktop. On a uConsole, get it working first as above: an image
+   that runs its screen and keyboard, and the AIO v2 board tested with `aiov2_ctl`
 2. Get WindRF. The repository is private, so sign in to GitHub first. The release:
 
        sudo apt install gh && gh auth login

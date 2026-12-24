@@ -10,6 +10,11 @@ compatible firmware plug in over USB and say what they can do.
 
 Version 0.52b. Early, and tested on one uConsole.
 
+> **Not yet tested from scratch.** The installer has been run on a fresh Raspberry Pi 5, but the full suite has not
+> yet been installed on a freshly formatted uConsole. Every script is still written to be safe to re-run and to
+> undo: running `./install.sh` again changes nothing that is already done, and `./install.sh remove PART` takes back
+> only what that part added. Use `--dry-run` to see the commands first, and keep a backup (see [INSTALL.md](INSTALL.md)).
+
 ![Home: every part, its switch, and what it needs](docs/screenshots/home.png)
 
 ## What it works with

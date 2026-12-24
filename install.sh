@@ -110,6 +110,8 @@ firmware() {
 
 aio() {
   # The AIO v2 board: its GPS on the CM5's first UART, its SX1262 on SPI1. WindRF switches the board's power rails itself.
+  # The board is meant to be set up and tested with HackerGadgets' own instructions first; this only says so if not.
+  has_aiov2_ctl || echo "No aiov2_ctl here. Set up and test the AIO v2 board with HackerGadgets' instructions first: https://github.com/hackergadgets/aiov2_ctl"
   add_line /boot/firmware/config.txt dtparam=uart0
   add_line /boot/firmware/config.txt dtoverlay=spi1-1cs
   apt_get gpsd gpsd-clients
@@ -284,6 +286,8 @@ expand() {
 }
 # With no arguments, in a terminal: what is there, then each part with the answer it suggests. It ends by running
 # this script with add and remove, so it does nothing the arguments cannot.
+# The same sign WindRF goes by (windrf/core/power.py). Not command -v: this script has a function by that name.
+has_aiov2_ctl() { [ -x /usr/local/bin/aiov2_ctl ] || [ -x /usr/bin/aiov2_ctl ]; }
 yes_no() {    # question, default y or n
   while :; do
     printf '%s [%s] ' "$1" "$([ "$2" = y ] && echo Y/n || echo y/N)"
@@ -298,7 +302,15 @@ menu() {
   echo "WindRF installer. Enter takes the answer in capitals. Nothing starts at boot, and remove undoes each part."
   echo
   echo "This is ${model:-a machine WindRF cannot name}. On USB: $esp ESP32 board(s), $sdr RTL-SDR(s)."
-  case $model in *"Compute Module 5"*) setup=uconsole; echo "A CM5: likely a uConsole. The AIO v2 parts are only for one with that board." ;; *) setup=basic ;; esac
+  setup=basic
+  if has_aiov2_ctl; then
+    setup=uconsole; echo "HackerGadgets' aiov2_ctl is here, so this has an AIO v2 board: the full suite fits."
+  else
+    case $model in *"Compute Module 5"*)
+      echo "A CM5, but no aiov2_ctl. For the full suite, set the AIO v2 board up and test it first with"
+      echo "HackerGadgets' instructions (https://github.com/hackergadgets/aiov2_ctl), then run this again." ;;
+    esac
+  fi
   echo
   printf 'Setup: 1 basic, any Raspberry Pi; 2 uconsole, with the AIO v2 board; 3 none, part by part [%s] ' "$([ $setup = uconsole ] && echo 2 || echo 1)"
   read -r a || exit 1

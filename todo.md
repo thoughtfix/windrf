@@ -123,6 +123,9 @@ Done: [windrf-home](windrf/home/README.md), here and from another computer.
 
 ## Before it goes public
 
+- [ ] For a newcomer: fitting the XIAO ESP32-C5 on the AIO's internal USB port (cable, place, a 5 GHz antenna), setting
+      Meshtastic's region, name and channel, and updating from one release to the next
+- [ ] The full suite installed for real on a freshly formatted uConsole whose AIO v2 works with `aiov2_ctl`
 - [ ] Install steps for a fresh uConsole, tried on one. See Installing
 - [x] *DONE* Screenshots, real ones with names, addresses and position replaced
 - [ ] Check every license, map data and photos included
@@ -132,6 +135,8 @@ Done: [windrf-home](windrf/home/README.md), here and from another computer.
 
 - [ ] Heltec V4 with Meshtastic and GPS, over USB: Mesh without the AIO v2 board, and its GPS for gpsd
 - [ ] Investigate SquachWatch-CYD as a USB data source for WindRF
+- [ ] Download the wardriving data an M5StickS3 or Cardputer ADV keeps from FUD-Firmware's own wardriving, into WindRF's
+      trips and WiGLE export. Needs a FUD link command for it
 - [ ] CYD companions: what a small screen on USB could show or add
 
 ## Installing
