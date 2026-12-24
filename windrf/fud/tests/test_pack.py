@@ -84,11 +84,11 @@ class Merging(unittest.TestCase):
         self.assertFalse(self.eng.store.dets[KEY].following)
 
     def test_with_a_gps_distance_says_who_follows(self):
-        self.eng.store.here = (37.0, -122.0)
+        self.eng.store.here = (39.0, -98.0)
         self.pack(0, label="Tile", cat="TRK")
         self.pack(900, label="Tile", cat="TRK")
         self.assertFalse(self.eng.store.dets[KEY].following)                        # long enough, but still here
-        self.eng.store.here = (37.0, -122.01)                                       # 900 m on
+        self.eng.store.here = (39.0, -98.01)                                       # 900 m on
         self.assertEqual("following", self.pack(901, label="Tile", cat="TRK")[0][0])
         self.assertEqual(2, len(self.eng.store.dets[KEY].spots))
 

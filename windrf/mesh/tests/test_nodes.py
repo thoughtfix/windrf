@@ -19,7 +19,7 @@ def node(num, name, lat=None, hops=None):
     user = field(1, 2, f"!{num:08x}".encode()) + field(2, 2, name.encode()) + field(3, 2, name[:4].encode())
     out = field(1, 0, num) + field(2, 2, user) + field(4, 5, struct.pack("<f", -7.5)) + field(5, 5, struct.pack("<I", 1_797_000_000))
     if lat is not None:
-        out += field(3, 2, field(1, 5, struct.pack("<i", int(lat * 1e7))) + field(2, 5, struct.pack("<i", -1_220_000_000)) + field(3, 0, (1 << 64) - 5))
+        out += field(3, 2, field(1, 5, struct.pack("<i", int(lat * 1e7))) + field(2, 5, struct.pack("<i", -980_000_000)) + field(3, 0, (1 << 64) - 5))
     return out + (field(9, 0, hops) if hops else b"")
 
 
@@ -35,12 +35,12 @@ class Reading(unittest.TestCase):
 
     def test_the_node_list(self):
         me = field(3, 2, field(1, 0, 0x67d8b1f3))
-        s = self.serve(me, field(4, 2, node(0x67d8b1f3, "Me", 37.5)), field(4, 2, node(5, "Far \x1b[2J", 37.25, hops=3)),
+        s = self.serve(me, field(4, 2, node(0x67d8b1f3, "Me", 39.5)), field(4, 2, node(5, "Far \x1b[2J", 39.25, hops=3)),
                        field(4, 2, node(6, "Nowhere")), field(7, 0, nodes.ASK_ID))
         mine, got = nodes.fetch(lambda: s, check=lambda: False)
         self.assertEqual(0x67d8b1f3, mine)
         far = {n["num"]: n for n in got}[5]
-        self.assertEqual(("!00000005", "Far [2J", 37.25, -122.0, -5, 3, -7.5, 1_797_000_000),
+        self.assertEqual(("!00000005", "Far [2J", 39.25, -98.0, -5, 3, -7.5, 1_797_000_000),
                          tuple(far[k] for k in ("id", "name", "lat", "lon", "alt", "hops", "snr", "heard")))
         self.assertIsNone({n["num"]: n for n in got}[6]["lat"])
         asked = self.sent.recv(100)

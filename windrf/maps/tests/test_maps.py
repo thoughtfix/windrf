@@ -46,7 +46,7 @@ class Tiles(unittest.TestCase):
 class Sizes(unittest.TestCase):
     def test_counts(self):
         self.assertEqual([1, 4, 16], [get.count((85, -180, -85, 180), z) for z in range(3)])
-        self.assertEqual((327, 791), (get.column(-122.4, 11), get.row(37.8, 11)))
+        self.assertEqual((464, 776), (get.column(-98.4, 11), get.row(39.8, 11)))
 
     def test_the_command(self):
         out = io.StringIO()
@@ -73,7 +73,7 @@ class Map(BaseHTTPRequestHandler):
 
 
 class Downloads(unittest.TestCase):
-    AREA = (38, -123, 37, -122)
+    AREA = (40, -99, 39, -98)
 
     def setUp(self):
         from PIL import Image
@@ -98,8 +98,8 @@ class Downloads(unittest.TestCase):
     def test_saved_as_png_and_found_by_the_map(self):
         s = self.load()
         self.assertEqual((s["total"], 0, "", False), (s["done"], s["failed"], s["problem"], s["running"]))
-        self.assertTrue(tiles.tile("usgs-topo/6/10/24.png", [self.folder.parent]).startswith(b"\x89PNG"))
-        self.assertIn("/6/24/10", self.server.asked)
+        self.assertTrue(tiles.tile("usgs-topo/6/14/24.png", [self.folder.parent]).startswith(b"\x89PNG"))
+        self.assertIn("/6/24/14", self.server.asked)
         self.assertFalse(list(self.folder.rglob("*.part")))
 
     def test_goes_on_where_it_was(self):
@@ -124,7 +124,7 @@ class Downloads(unittest.TestCase):
 
     def test_refused(self):
         with self.assertRaisesRegex(DeviceError, "at once"):
-            get.Download((39, -123, 36, -120), 16, self.folder)
+            get.Download((41, -99, 38, -96), 16, self.folder)
         with self.assertRaisesRegex(DeviceError, "room"):
             self.load(6, free=1000)
         for area, zoom in (((1, 2, 3, 4), 5), ((1, 2, 3), 5), ((float("nan"),) * 4, 5), (self.AREA, 17), (self.AREA, True)):

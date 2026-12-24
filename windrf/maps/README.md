@@ -11,14 +11,14 @@ levels, each with its size: roads, streets, or every path. The download runs in 
 that stops it when pressed. Ask for the same area again and a stopped download goes on where it was.
 
 With no map yet the page is blank, so finding your area is hard. Turn on GPS and it centres on you, or use the
-command below with your area's corners. For a sense of size, the San Francisco Bay Area is about 16 MB at roads
-(zoom 12) and 220 MB at streets (zoom 14). Each level up is about four times bigger.
+command below with your area's corners. For a sense of size, Washington, DC, and around it is about 3 MB at roads
+(zoom 12) and 31 MB at streets (zoom 14). Each level up is about four times bigger.
 
 **In a terminal:** the corners are north, west, south and east, in degrees. `size` says how big it would be first.
 
     bin/windrf-maps list
-    bin/windrf-maps size 38.1,-123,37,-121.5            # north, west, south, east
-    bin/windrf-maps get 38.1,-123,37,-121.5 --zoom 14
+    bin/windrf-maps size 39.1,-77.3,38.7,-76.8            # north, west, south, east
+    bin/windrf-maps get 39.1,-77.3,38.7,-76.8 --zoom 14
 
 The Map page in `windrf-home` downloads the area on the screen. A download that stops goes on where it was when you
 ask for the same area again.

@@ -380,7 +380,7 @@ function pageMap(root) {
   root.className = "full";
   const line = h("div", { class: "bar", style: "padding:5px 8px" }), box = h("div", { id: "map" });
   root.append(line, box);
-  const map = L.map(box, { zoomControl: true, attributionControl: true, zoomAnimation: false, fadeAnimation: false }).setView(JSON.parse(localStorage.view || "[[37.77,-122.42],10]")[0], JSON.parse(localStorage.view || "[[37.77,-122.42],10]")[1]);
+  const map = L.map(box, { zoomControl: true, attributionControl: true, zoomAnimation: false, fadeAnimation: false }).setView(JSON.parse(localStorage.view || "[[39.5,-98.35],4]")[0], JSON.parse(localStorage.view || "[[39.5,-98.35],4]")[1]);
   map.attributionControl.setPrefix(false);
   map.on("moveend", () => localStorage.view = JSON.stringify([[map.getCenter().lat, map.getCenter().lng], map.getZoom()]));
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -499,7 +499,7 @@ function pagePlanes(root) {
     if (frame) return;
     root.className = "full";
     // tar1090 starts in New York unless it knows better. Its settings are in the same storage as ours.
-    if (!tarStore("CenterLat")) { const [[lat, lon], zoom] = JSON.parse(localStorage.view || "[[37.77,-122.42],10]"); Object.entries({ CenterLat: lat, CenterLon: lon, zoomLvl: Math.min(zoom, 9) }).forEach(([k, v]) => tarStore(k, v)); }
+    if (!tarStore("CenterLat")) { const [[lat, lon], zoom] = JSON.parse(localStorage.view || "[[39.5,-98.35],4]"); Object.entries({ CenterLat: lat, CenterLon: lon, zoomLvl: Math.min(zoom, 9) }).forEach(([k, v]) => tarStore(k, v)); }
     const whole = localStorage.planesWhole === "yes" || (localStorage.planesWhole === undefined && innerWidth >= 1000);
     frame = h("iframe", { src: `/planes/?offlineMap${whole ? "" : "&hideSidebar"}`, title: "Planes" });
     frame.onload = () => frame.contentWindow.addEventListener("keydown", pageKeys, true);

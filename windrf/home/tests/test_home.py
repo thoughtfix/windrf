@@ -258,9 +258,9 @@ class Served(unittest.TestCase):
 
     def test_map_sizes(self):
         self.start()
-        a, b = json.loads(self.call("POST", "/api/map/size", {"area": [39, -123, 36, -120], "zooms": [8, 16]})[1])["sizes"]
+        a, b = json.loads(self.call("POST", "/api/map/size", {"area": [41, -99, 38, -96], "zooms": [8, 16]})[1])["sizes"]
         self.assertEqual((True, False), (a["ok"], b["ok"]))
-        self.assertEqual(400, self.call("POST", "/api/map/size", {"area": [38, -123, 37, -122], "zooms": []})[0])
+        self.assertEqual(400, self.call("POST", "/api/map/size", {"area": [40, -99, 39, -98], "zooms": []})[0])
 
     def test_mesh(self):
         self.start(server.MeshHandler)
@@ -272,9 +272,9 @@ class Served(unittest.TestCase):
         self.home.mesh = node.server_address
         with mock.patch("http.client.HTTPSConnection", lambda h, p, timeout, context: http.client.HTTPConnection(h, p, timeout=timeout)), \
                 mock.patch.object(server, "describe", lambda: [{"name": "a", "min": 1, "max": 13, "credit": "us"}]), \
-                mock.patch.object(server, "middle", lambda: (37.5, -122.25)):
+                mock.patch.object(server, "middle", lambda: (39.5, -98.25)):
             code, body, headers = self.call("GET", "/assets/x.js")
-            self.assertEqual((200, b"load('/windrf-map.json', {initialViewState:{zoom:8,latitude:37.500000,longitude:-122.250000}})"), (code, body))
+            self.assertEqual((200, b"load('/windrf-map.json', {initialViewState:{zoom:8,latitude:39.500000,longitude:-98.250000}})"), (code, body))
             self.assertIn("frame-ancestors", headers["Content-Security-Policy"])
             self.assertEqual(200, self.call("PUT", "/api/v1/toradio", {"a": 1})[0])
             self.assertEqual(403, self.call("PUT", "/api/v1/toradio", {"a": 1}, Origin="http://evil.example")[0])

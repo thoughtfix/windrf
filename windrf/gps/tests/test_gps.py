@@ -11,7 +11,7 @@ from windrf.core.service import Client
 from windrf.gps import service
 from windrf.gps.cli import describe
 
-TPV = {"class": "TPV", "mode": 3, "time": "2026-12-20T17:00:00.000Z", "lat": 37.5, "lon": -122.25, "altMSL": 20.5, "epx": 3.0, "epy": 7.5, "speed": 1.5}
+TPV = {"class": "TPV", "mode": 3, "time": "2026-12-20T17:00:00.000Z", "lat": 39.5, "lon": -98.25, "altMSL": 20.5, "epx": 3.0, "epy": 7.5, "speed": 1.5}
 SKY = {"class": "SKY", "hdop": 1.4, "satellites": [{"PRN": 3, "ss": 38.0, "used": True}, {"PRN": 9, "ss": 12.0, "used": False}]}
 
 
@@ -24,7 +24,7 @@ class Reports(unittest.TestCase):
 
     def test_a_fix(self):
         s = self.take(SKY, TPV)
-        self.assertEqual((37.5, 20.5, 7.5, 1797786000), tuple(s["fix"][k] for k in ("lat", "alt", "accuracy", "time")))
+        self.assertEqual((39.5, 20.5, 7.5, 1797786000), tuple(s["fix"][k] for k in ("lat", "alt", "accuracy", "time")))
         self.assertEqual((1, 2), (s["used"], len(s["sats"])))
 
     def test_no_fix(self):
@@ -41,7 +41,7 @@ class Reports(unittest.TestCase):
         s = service.Service(path="x")
         s.take(TPV, time.time() - 60)
         state = s.answer({"cmd": "state"})
-        self.assertEqual((None, 37.5), (state["fix"], state["last"]["lat"]))
+        self.assertEqual((None, 39.5), (state["fix"], state["last"]["lat"]))
 
     def test_a_sky_report_without_satellites_keeps_them(self):
         self.assertEqual(2, len(self.take(SKY, {"class": "SKY", "hdop": 2.0})["sats"]))
@@ -95,7 +95,7 @@ class Following(unittest.TestCase):
             text = b"junk\n" + json.dumps(TPV).encode() + b"\n"
             ends[0].sendall(text[:30])                       # in two pieces
             ends[0].sendall(text[30:])
-            self.assertIn("37.50000", describe(until(lambda s: s["fix"])))
+            self.assertIn("39.50000", describe(until(lambda s: s["fix"])))
             ends[0].close()
             until(lambda s: len(ends) > 1)
             ends[1].sendall(text)

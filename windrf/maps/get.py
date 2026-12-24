@@ -36,7 +36,7 @@ def checked(area, zoom):
     try:
         north, west, south, east = (float(x) for x in area)
     except (TypeError, ValueError):
-        raise DeviceError("an area is NORTH,WEST,SOUTH,EAST in degrees, such as 38.1,-123,37,-121.5") from None
+        raise DeviceError("an area is NORTH,WEST,SOUTH,EAST in degrees, such as 39.1,-77.3,38.7,-76.8") from None
     if not (-90 <= south < north <= 90 and -180 <= west < east <= 180):
         raise DeviceError("north must be above south, and east right of west")
     if not isinstance(zoom, int) or isinstance(zoom, bool) or not 0 <= zoom <= DEEPEST:

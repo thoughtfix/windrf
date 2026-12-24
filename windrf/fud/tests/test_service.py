@@ -257,7 +257,7 @@ class Background(unittest.TestCase):
         from windrf.fud import service
         self.addCleanup(setattr, service, "LOCATE_S", service.LOCATE_S)
         service.LOCATE_S = 0.01
-        self.fix, self.private = {"lat": 37.0, "lon": -122.0, "accuracy": 10}, [(37.0, -122.0, 500)]
+        self.fix, self.private = {"lat": 39.0, "lon": -98.0, "accuracy": 10}, [(39.0, -98.0, 500)]
         self.begin([FakeSensor(self.ROWS)])
         self.wait(lambda s: self.service.engine.store.here)
         tile = lambda t: [(t, pack.to_hit(dict(key="0a" * 6, src="B", cat="TRK", conf="H", rssi=-50, active=False, by_name=False, label="Tile", name="")))]
@@ -265,18 +265,18 @@ class Background(unittest.TestCase):
         self.assertEqual([], self.ask("state")["dets"][-1]["spots"])               # not asked for
         self.assertTrue(self.fud().places(True))
         self.assertEqual([], self.ask("state")["dets"][-1]["spots"])               # at home
-        self.fix = {"lat": 37.01, "lon": -122.0, "accuracy": 10}
-        self.wait(lambda s: self.service.engine.store.here[0] == 37.01)
+        self.fix = {"lat": 39.01, "lon": -98.0, "accuracy": 10}
+        self.wait(lambda s: self.service.engine.store.here[0] == 39.01)
         self.take(tile(time.time()))
         d = self.ask("state")["dets"][-1]
-        self.assertEqual([[37.01, -122.0]], [s[1:] for s in d["spots"]])
+        self.assertEqual([[39.01, -98.0]], [s[1:] for s in d["spots"]])
         self.assertTrue(d["following"] is False)                                     # 1 km, but not 10 minutes
         self.assertEqual("on\n", (self.dir / "places").read_text())
         self.end()
         h = History(self.dir / "h.db")
         self.addCleanup(h.close)
         import json
-        self.assertEqual([[37.01, -122.0]], [s[1:] for s in json.loads(h.recent(10, "tracker")[0]["spots"])])
+        self.assertEqual([[39.01, -98.0]], [s[1:] for s in json.loads(h.recent(10, "tracker")[0]["spots"])])
 
     def test_history_ignore_list_and_recording_through_the_client(self):
         self.begin([FakeSensor(self.ROWS)])
