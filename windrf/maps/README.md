@@ -2,6 +2,20 @@
 
 One set of map images, for our map, tar1090 and Meshtastic.
 
+## Getting maps
+
+Do it once, at home, with internet. After that the maps work anywhere, with no connection.
+
+**In the window:** open Map, move and zoom until the area you want fills the screen, then **Get map**. It offers three
+levels, each with its size: roads, streets, or every path. The download runs in the background, with a percentage
+that stops it when pressed. Ask for the same area again and a stopped download goes on where it was.
+
+With no map yet the page is blank, so finding your area is hard. Turn on GPS and it centres on you, or use the
+command below with your area's corners. For a sense of size, the San Francisco Bay Area is about 16 MB at roads
+(zoom 12) and 220 MB at streets (zoom 14). Each level up is about four times bigger.
+
+**In a terminal:** the corners are north, west, south and east, in degrees. `size` says how big it would be first.
+
     bin/windrf-maps list
     bin/windrf-maps size 38.1,-123,37,-121.5            # north, west, south, east
     bin/windrf-maps get 38.1,-123,37,-121.5 --zoom 14

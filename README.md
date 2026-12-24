@@ -1,19 +1,74 @@
 # WindRF
 
-Wind, like a clock.
+**Wind, like a clock.** Power up your ClockworkPi uConsole, or another cyberdeck.
 
-A set of radio tools for the ClockworkPi uConsole. Each part stands alone, with its own command,
-code and tests. `windrf-home` brings them together in one window.
+A set of radio tools for the uConsole and other Raspberry Pis. Each part stands alone, with its own command, code and
+tests. `windrf-home` brings them together in one window.
+
+The joy of WindRF is that it grows with your hardware. Each board you add opens more of it, and boards running
+compatible firmware plug in over USB and say what they can do.
 
 Version 0.52b. Early, and tested on one uConsole.
 
-![Listen: weather radio on OpenWebRX+, used from a browser on another computer](docs/screenshots/listen.png)
+![Home: every part, its switch, and what it needs](docs/screenshots/home.png)
+
+## What it works with
+
+Any Raspberry Pi with Raspberry Pi OS (trixie, 64-bit) gets:
+
+- **The window,** on its own screen, keyboard first, with a touch layout on a touch screen, five themes and a terminal
+- **Remote access:** the same window from a browser on your network, signed in with a four-word code
+- **Offline maps,** downloaded once from USGS, for the map, Planes and Meshtastic. See [getting maps](windrf/maps/README.md#getting-maps)
+- **Test for RF devices,** which asks every board on USB what it runs and can do, and sets it up
+- **Alarms** for attacks, hacker gadgets and devices that follow you, with snooze
+- **`windrf-flash`,** which writes FUD-Firmware or Wingman to a board, and **`windrf-radio-test`,** which checks every radio
+
+Then each piece of hardware adds more:
+
+- **HackerGadgets AIO v2 board**, on the uConsole:
+  - **SDR:** Listen, a radio from 24 MHz to 1.7 GHz, and Planes, aircraft tracking with tar1090
+  - **LoRa:** Meshtastic chat, with nodes on the map. MeshCore later
+  - **GPS:** wardriving, where each detection was heard (never inside the private places you set, such as home), and
+    your position for the map and Meshtastic. Maps are
+    downloaded once, see [getting maps](windrf/maps/README.md#getting-maps)
+- **An ESP32-C5 running Wingman:** Detect on 2.4 and 5 GHz: cameras, trackers, drones, hacker gadgets and Wi-Fi
+  attacks. Tells AirTags from iPhones. Networks, Bluetooth devices and channels in detail. Wardriving and WiGLE export,
+  with a GPS
+- **An M5StickS3 or Cardputer ADV running FUD-Firmware 0.70b or later**, on its own: Detect with FUD's verdicts on 2.4 GHz: cameras,
+  trackers, drones, hacker gadgets and deauth alarms. It also works alone in a pocket
+- **...with a Pingequa RF pack** (CC1101 and nRF24): 433 and 915 MHz detection, a check for 2.4 GHz jamming, and live
+  2.4 GHz, 433 MHz and 915 MHz waterfalls
+- **A USB RTL-SDR**, on any Pi: Planes and Listen. Works, and needs more testing
+- **A Meshtastic node on USB**, such as a Heltec V4 with a GPS: planned
+- **Waveshare PocketTerm35:** the installer and a touch layout for its 640x480 screen are tested. More to come
+
+Two firmwares, neither tied to a chip:
+
+- **[Wingman](wingman/README.md)** is WindRF's own. It only feeds WindRF over USB, and hears the most of Wi-Fi and
+  Bluetooth for it. Built today for the ESP32-C5
+- **[FUD-Firmware](https://github.com/thoughtfix/FUD-Firmware)** makes a device of its own, with a screen, that also
+  talks to WindRF from 0.70b on. Built today for the ESP32-S3 (StickS3, Cardputer ADV)
+
+| Feature | AIO v2 | Wingman board | FUD board | FUD board with RF pack | USB RTL-SDR | USB GPS |
+|---|---|---|---|---|---|---|
+| Detect: cameras, trackers, drones, hacker gadgets | | yes | yes | yes | | |
+| 5 GHz, AirTags from iPhones, networks and Bluetooth in detail | | yes | | | | |
+| 433 and 915 MHz, 2.4 GHz jamming, waterfalls | | | | yes | | |
+| Planes and Listen | yes | | | | yes | |
+| Meshtastic | yes | | | | | |
+| Your position, and where detections were heard | yes | | | | | yes |
+| Wardriving | with a Wingman board | with a GPS | | | | |
+
+Boards and their results combine: with a Wingman board and a FUD board, both feed one list. [FEATURES.md](FEATURES.md)
+has the details.
+
+## The parts
 
 | Part | Command | Does |
 |---|---|---|
 | [home](windrf/home/README.md) | `windrf-home` | one window for all of it, here or from another computer |
-| [fud](windrf/fud/README.md) | `windrf-fud` | spots cameras, trackers, drones, hacker gadgets and Wi-Fi attacks |
-| [backpack](windrf/backpack/README.md) | `windrf-backpack` | reads a StickS3 or Cardputer with FUD-Firmware. With an RF pack: 433 MHz, jamming, waterfalls |
+| [fud](windrf/fud/README.md) | `windrf-fud` | spots cameras, trackers, drones, hacker gadgets and Wi-Fi attacks, also on a terminal screen |
+| [backpack](windrf/backpack/README.md) | `windrf-backpack` | reads a StickS3 or Cardputer with FUD-Firmware 0.70b or later. With an RF pack: 433 MHz, jamming, waterfalls |
 | [radio_test](windrf/radio_test/README.md) | `windrf-radio-test` | checks that every radio works |
 | [gps](windrf/gps/README.md) | `windrf-gps` | where you are |
 | [wardrive](windrf/wardrive/README.md) | `windrf-wardrive` | logs networks with their place, exports for WiGLE |
@@ -34,25 +89,41 @@ What they stand on:
 
 ## Screens
 
-On the uConsole, 853x480. Network names, addresses and your own position are replaced in these.
+Home, above, opens each of these. They are in the order of its tiles. On the uConsole, 853x480, except Listen.
+Network names, addresses and your own position are replaced in them.
+
+### Detect
 
 | | |
 |---|---|
 | ![Detect: what is around](docs/screenshots/detect-around.png) | ![Detect: deauth attacks](docs/screenshots/detect-attacks.png) |
+
+### Backpack: waterfalls
+
+| | |
+|---|---|
 | ![Waterfall: 433 MHz from the backpack](docs/screenshots/waterfall-433.png) | ![Waterfall: 2.4 GHz from the backpack](docs/screenshots/waterfall-24.png) |
-| ![Map: offline, with Meshtastic nodes](docs/screenshots/map.png) | ![Planes: tar1090 on the offline map](docs/screenshots/planes.png) |
 
-More, including the other themes, in [docs/screenshots](docs/screenshots).
+### Map: GPS, Wardrive and Mesh
 
-## Hardware
+![Map: offline, with Meshtastic nodes](docs/screenshots/map.png)
 
-Nothing here is required. Any Raspberry Pi will do, and each part needs only its own radio. An M5StickS3 with
-FUD-Firmware on USB is enough for `windrf-fud`, and so is an ESP32-C5 running Wingman, WindRF's own firmware. `windrf-home` shows what your machine can do, and says what the rest would need. Built and tested on:
+### Planes
 
-- ClockworkPi uConsole with a Raspberry Pi CM5
-- HackerGadgets AIO v2 board: SDR, LoRa, GPS
-- Seeed XIAO ESP32-C5 running Wingman, on the internal USB port. The Waveshare ESP32-C5-Zero works too
-- M5StickS3 and Cardputer ADV running FUD-Firmware, with a CC1101 and nRF24
+![Planes: tar1090 on the offline map](docs/screenshots/planes.png)
+
+### Listen
+
+![Listen: weather radio on OpenWebRX+, used from a browser on another computer](docs/screenshots/listen.png)
+
+## Built and tested on
+
+- ClockworkPi uConsole with a Raspberry Pi CM5 and the HackerGadgets AIO v2 board
+- Seeed XIAO ESP32-C5 running Wingman, on the uConsole's internal USB port. The Waveshare ESP32-C5-Zero works too
+- M5StickS3 and Cardputer ADV running FUD-Firmware 0.70b, with a Pingequa RF pack
+- Waveshare PocketTerm35 (a Pi 5): the installer and the window
+
+How to install, and what each part installs: [INSTALL.md](INSTALL.md).
 
 ## Start
 
