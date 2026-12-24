@@ -58,7 +58,8 @@ td, th { padding: 2px 8px 2px 4px; white-space: nowrap; overflow: hidden; text-o
 td.n, th.n { text-align: right }
 .boards th { position: static }
 .boards td { white-space: normal; max-width: none; vertical-align: top }
-tbody tr { cursor: pointer } tbody tr:hover { background: color-mix(in srgb, var(--dim) 25%, transparent) }
+tbody tr { cursor: pointer }
+@media (hover: hover) { tbody tr:hover { background: color-mix(in srgb, var(--dim) 25%, transparent) } }
 tbody tr:focus { background: var(--hibg); color: var(--hifg) }
 tbody tr:focus .dim, tbody tr:focus .red { color: inherit }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; margin: 0 } dt { color: var(--dim) } dd { margin: 0; overflow-wrap: anywhere }
@@ -78,3 +79,22 @@ a { color: var(--fg) }
 #cover > div { background: var(--bg); border: 2px solid var(--fg); border-radius: 4px; padding: 16px 20px; max-width: 520px; display: grid; gap: 12px }
 #cover .bar { justify-content: center }
 #cover input { text-align: center; font-size: 18px; width: 15em; cursor: text }
+
+/* A touch screen, like the PocketTerm35's: fingers need bigger targets than a trackball does.
+   "any-pointer: coarse" is true only when the machine has one, so the uConsole layout stays as it is. Pages scroll there. */
+button, select, tbody tr, #rail, #status { touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+@media (any-pointer: coarse) {
+  body { grid: 1fr 32px / 52px 1fr }
+  #rail button { height: 48px }
+  button, select { min-height: 38px; padding: 6px 12px }
+  .bar { gap: 8px }
+  .bar button { padding: 6px 12px }
+  .counts button { min-height: 44px; align-items: center }
+  td, th { padding: 9px 8px 9px 4px }
+  #status { line-height: 32px; font-size: 13px; gap: 10px }
+  #status button { min-height: 0; line-height: 30px; margin: 1px 0; padding: 0 12px; border: 1px solid currentColor }
+  #panelbar button { min-height: 34px; padding: 0 16px }
+  #map .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; font-size: 22px }
+  button, tbody tr, #rail, #status, .tile, .counts { -webkit-user-select: none; user-select: none }
+  #page { overscroll-behavior: contain }
+}

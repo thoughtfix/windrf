@@ -1,4 +1,4 @@
-// Wingman: WindRF's sensor firmware for the ESP32-C5. Part of WindRF (thoughtfix, GPL-3.0).
+// Wingman: WindRF's data-only firmware for ESP32 boards, here the ESP32-C5. Part of WindRF (thoughtfix, GPL-3.0).
 //
 // Headless. Hears Wi-Fi (2.4 and 5 GHz) and Bluetooth LE, and reports it to the host over USB.
 // It notices: a network is new, a network changed, deauths are flying. The host judges:
@@ -39,7 +39,7 @@
 #include "nimble/nimble_port_freertos.h"
 #include "nvs_flash.h"
 
-#define FW_VERSION "0.5"
+#define FW_VERSION "0.6"
 #define PROTO_VERSION 2
 #define ANTENNA_GPIO GPIO_NUM_26   // Waveshare ESP32-C5-Zero only: low = onboard, high = IPEX connector
 #define RING_BYTES (48 * 1024)
@@ -180,7 +180,7 @@ static void send_hello(void)
 {
     static const char *const WHY[] = {"unknown", "power", "pin", "software", "crash", "stuck", "stuck", "stuck"};
     int why = esp_reset_reason();
-    sendf("$H,windrf-c5,%s,%d,%s,%s,%s", FW_VERSION, PROTO_VERSION, esp_get_idf_version(),
+    sendf("$H,wingman,%s,%d,%s,%s,%s", FW_VERSION, PROTO_VERSION, esp_get_idf_version(),
           why == ESP_RST_BROWNOUT ? "low voltage" : why == ESP_RST_USB ? "usb" : why < 8 ? WHY[why] : "unknown",
           xiao ? "xiao" : "waveshare");
 }

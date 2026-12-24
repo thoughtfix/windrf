@@ -14,6 +14,7 @@ from ..core.protocol import PROTO_VERSION, WINGMAN, parse
 from ..core.recorder import Recorder
 from ..core.sensor import MAC_FILE, Sensor
 from ..core import CONFIG, DeviceError, unit
+from .alarms import Alarms
 from ..core.service import Client, serve, socket_path
 from ..backpack.api import UNIT as BACKPACK
 from ..core.geo import meters
@@ -52,7 +53,7 @@ class Service:
 
     def __init__(self, open_sensor, setup=(), history=None, ignore=None, keep_days=KEEP_DAYS, path=None,
                  guard=None, record=None, recordings=None, follow=pack.follow,
-                 locate=gps_fix, privacy=private_places, places_file=PLACES):
+                 locate=gps_fix, privacy=private_places, places_file=PLACES, alarms=None):
         self.open_sensor, self.setup, self.keep_days = open_sensor, list(setup), keep_days
         self.outbox, self.guard = [], guard or Guard(False)
         self.recordings = Path(recordings or PATH.parent)
@@ -61,6 +62,7 @@ class Service:
             self.record(record)
         self.history, self.path = history or History(), path or socket_path(UNIT)
         self.engine = Engine(ignore if ignore is not None else Ignore(CONFIG / "ignore.txt"))
+        self.alarms = alarms or Alarms()
         self.follow, self.backpack = follow, None      # what is known of the backpack: None without one
         self.lock, self.stopping = threading.Lock(), threading.Event()
         self.started, self.sensor_on, self.saved, self.pruned = time.time(), False, 0, 0
@@ -202,11 +204,18 @@ class Service:
                 state = self.engine.to_state()
                 for d in state["dets"]:
                     d["spots"] = self.shown(d["spots"])
-                return {**state, "places_on": self.places_on, "api": API, "started": self.started, "backpack": self.backpack,
+                self.alarms.fresh()
+                return {**state, "alarms": self.alarms.to_state(), "places_on": self.places_on, "api": API, "started": self.started, "backpack": self.backpack,
                         "connected": self.sensor_on or bool(self.backpack and self.backpack["connected"]), "sensor_on": self.sensor_on,
                         "guard": "auto" if self.guard.on else "off",
                         "recording": {"file": self.record_file, "bytes": self.recorder.bytes}
                         if self.recorder else None}
+            if cmd == "alarms":
+                try:
+                    self.alarms.set(req.get("kinds"), req.get("snooze"))
+                except (ValueError, TypeError) as e:
+                    return {"error": str(e)}
+                return {"ok": True, **self.alarms.to_state()}
             if cmd == "info":
                 return {"api": API, "commands": COMMANDS, "radio": RADIO, "cats": CATS}
             if cmd == "history":

@@ -18,7 +18,7 @@ Part of the [vibecoder guide](../vibecoder_guide.md). Read it when a task touche
 | Hardware | Talks through | Code | Contract |
 |---|---|---|---|
 | Any ESP32 board on USB: what it is and can do | USB serial, each board's own hello | `windrf/core/boards.py` | [core API](../windrf/core/API.md), "What is on USB" |
-| ESP32-C5 sensor | USB serial, text lines | `wingman/main/main.c`, `windrf/core/sensor.py`, `windrf/core/protocol.py` | [protocol.md](../wingman/protocol.md) |
+| Wingman, the sensor (an ESP32-C5 today) | USB serial, text lines | `wingman/main/main.c`, `windrf/core/sensor.py`, `windrf/core/protocol.py` | [protocol.md](../wingman/protocol.md) |
 | M5StickS3, Cardputer ADV with FUD-Firmware, and its RF pack | USB serial, FUD's PC link | `windrf/backpack/link.py`, `service.py`, `windrf/fud/pack.py` | [backpack API](../windrf/backpack/API.md), and `docs/pc-link.md` in FUD-Firmware |
 | AIO v2 power rails (GPS, LORA, SDR, USB) | GPIO pins | `windrf/core/power.py` | [core API](../windrf/core/API.md) |
 | GPS | `gpsd` | `windrf/gps/service.py` | [gps README](../windrf/gps/README.md) |

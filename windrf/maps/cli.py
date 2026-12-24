@@ -51,7 +51,7 @@ def get(args):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="windrf-maps", description="Map tiles kept on the uConsole.")
+    p = argparse.ArgumentParser(prog="windrf-maps", description="Map tiles kept on this machine.")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list", help="what is here").set_defaults(run=show)

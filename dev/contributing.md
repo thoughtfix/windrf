@@ -9,7 +9,10 @@ Part of the [vibecoder guide](../vibecoder_guide.md). Read it before writing cod
 - Small files with one job, named for it. A docstring at the top saying what the file is for
 - The standard library first. A new dependency needs a reason, a Debian package, and a line in `install.sh`
 - A script that changes the system can be run twice and undone: use `install.sh`'s helpers (`apt_get`, `owns`,
-  `set_line`, `add_line`, `join_groups`), which record what they change so `./install.sh remove PART` puts it back
+  `set_line`, `add_line`, `join_groups`), which record what they change so `./install.sh remove PART` puts it back.
+  When an upstream installer drops files no package owns, record those with `note files` (see `planes()`), and check
+  the round trip on a clean system: snapshot the packages and `/etc /usr/local /lib/systemd /usr/bin`, add, remove,
+  compare
 - The window: plain JavaScript, no framework, no build step. The page is drawn by `h()` and `put()` in `app.js`
 - Problems the user can act on raise `DeviceError` from `windrf/core`, worded for the user
 - Comments say why, not what

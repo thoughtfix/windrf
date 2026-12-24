@@ -26,8 +26,8 @@ with no framework and no build step. Background services answer on Unix sockets,
 
 ## Design goals
 
-1. **A small screen that is easy to read and move around in.** Keyboard first, no touch needed. The uConsole (853x480)
-   comes first. A smaller screen, such as the Waveshare PocketTerm35 at 640x480, may be next
+1. **A small screen that is easy to read and move around in.** Keyboard first. The uConsole (853x480, no touch) comes
+   first. The Waveshare PocketTerm35 (640x480, touch) is second: touch must work without making the uConsole worse
 2. **Turning hardware and services on and off is easy.** Every part is a switch on the Home page, or one command
 3. **It knows about conflicts and prevents them.** Parts that need the same radio cannot run at once, and WindRF offers
    to switch
@@ -68,7 +68,7 @@ you change that part too.
 | Task | Read |
 |---|---|
 | Support hardware that `gpsd`, `readsb`, OpenWebRX+ or `meshtasticd` reads (a USB GPS, another SDR or LoRa radio) | [recipes/other-program.md](dev/recipes/other-program.md), [hardware.md](dev/hardware.md) |
-| Talk to a new board on USB (SquachWatch-CYD, FUD-Boy, a Meshtastic radio) | [recipes/usb-board.md](dev/recipes/usb-board.md), [hardware.md](dev/hardware.md) |
+| Talk to a new board on USB (SquachWatch-CYD, a Heltec V4, a Meshtastic radio) | [recipes/usb-board.md](dev/recipes/usb-board.md), [hardware.md](dev/hardware.md) |
 | Add a feature that transmits | [recipes/transmit.md](dev/recipes/transmit.md) |
 | Add a part | [recipes/new-part.md](dev/recipes/new-part.md), [parts.md](dev/parts.md) |
 | Add or change a page in the window | [recipes/window-page.md](dev/recipes/window-page.md) |

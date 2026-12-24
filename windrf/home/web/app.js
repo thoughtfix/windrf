@@ -2,6 +2,8 @@
 // Keys: arrows move, Enter chooses, Esc goes back, Space switches a part, Alt+number opens a page, Ctrl+` the terminal.
 
 const $ = id => document.getElementById(id);
+/** What to call the machine WindRF runs on, by its own name. */
+const machine = () => home?.state?.host || "WindRF's machine";
 const THEMES = [["amber", "Amber"], ["fstn", "FSTN"], ["matrix", "Matrix"], ["ipod", "iPod"], ["neon", "Neon"]];
 const CATS = [["camera", "Cams", "CAM"], ["drone", "Drones", "DRN"], ["hackdev", "Hack", "HAK"], ["attack", "Attacks", "ATK"], ["tracker", "Trackers", "TRK"], ["subghz", "Sub-GHz", "SUB"]];
 const CONF = { H: "high", M: "medium", L: "low" }, HEARD = { B: "Bluetooth LE", W: "Wi-Fi", R: "the backpack's RF board" };
@@ -70,7 +72,7 @@ function signIn() {
     try { await call("/api/login", { key: $("code").value }); location.reload(); } catch (e) { why.textContent = e.message; $("code").select(); }
   };
   $("cover").className = "";
-  put($("cover"), h("div", {}, h("h1", {}, "WindRF"), h("div", {}, "Type the four words from the uConsole: gear, Remote access."),
+  put($("cover"), h("div", {}, h("h1", {}, "WindRF"), h("div", {}, "Type the four words shown on WindRF's own screen: gear, Remote access."),
     // A handler that gives false would cancel every key, so this one gives nothing.
     h("input", { id: "code", autocomplete: "off", spellcheck: "false", autocapitalize: "off", placeholder: "word-word-word-word", onkeydown: e => { if (e.key === "Enter") go(); } }), h("button", { onclick: go }, "Sign in"), why));
   $("cover").hidden = false;
@@ -85,7 +87,7 @@ const part = name => home.state?.parts.find(p => p.name === name);
 async function toggle(name) {
   const p = part(name);
   if (!p || p.busy) return;
-  if (!p.on && p.transmits && !await confirmFirst(`${p.title} transmits: it announces this uConsole to others on the air. Turn it on?`, "Turn on")) return;
+  if (!p.on && p.transmits && !await confirmFirst(`${p.title} transmits: it announces ${machine()} to others on the air. Turn it on?`, "Turn on")) return;
   const other = p.on ? [] : home.state.parts.filter(o => o !== p && o.on && o.uses.some(u => p.uses.includes(u)));
   if (other.length && !await confirmFirst(`${other.map(o => o.title).join(" and ")} ${other.length > 1 ? "have" : "has"} the ${p.uses.join(", ")}. Turn ${other.length > 1 ? "them" : "it"} off, and ${p.title} on?`, `Switch to ${p.title}`)) return;
   await attempt(() => call("/api/part", { name, on: !p.on, sure: true, replace: other.length > 0 }));
@@ -165,12 +167,13 @@ document.addEventListener("fullscreenchange", drawStatus);
 
 function drawStatus() {
   const s = home.state, f = home.fud, bits = [];
-  if (home.lost) bits.push("LOST CONTACT with the uConsole");
+  if (home.lost) bits.push(`LOST CONTACT with ${machine()}`);
   else if (home.note) bits.push(home.note);
   else if (s) {
     bits.push(!f ? "detection off" : !f.connected ? "nothing to listen with" : f.sensor_on ? `${f.networks.length} nets  ${f.ble.length} BLE` : `${f.backpack.board} listening`);
     if (f?.sensor.guard > 0) bits.push(`guarding ch ${f.sensor.guard}`);
     if (f?.recording) bits.push("REC");
+    if (f && snoozed()) bits.push(snoozeText());
     const on = s.parts.filter(p => p.on && p.name !== "fud").map(p => p.title.toLowerCase());
     if (on.length) bits.push(on.join(" "));
     if (part("mesh").on) bits.push("TRANSMITTING");
@@ -182,8 +185,19 @@ function drawStatus() {
 }
 
 const alarming = d => (d.hit.active || d.following) && !d.quiet && !d.acked;
+const alarmKind = d => d.hit.active ? (d.hit.cat === "hackdev" ? "hackdev" : "attack") : d.following ? "followed" : null;
+const ALARMS = [["attack", "Attacks", "deauth floods and jamming"], ["hackdev", "Hacker gadgets", "Flipper, Pwnagotchi and the like"],
+  ["followed", "Followed", "a device still here after you moved"]];
+const snoozed = () => { const u = home.fud?.alarms?.until || 0; return u === -1 || u * 1000 > Date.now(); };
+/** A red detection rings only if its kind is on and the alarms are not snoozed. It stays red either way. */
+const rings = d => alarming(d) && (home.fud?.alarms?.kinds || []).includes(alarmKind(d)) && !snoozed();
+const snoozeText = () => { const u = home.fud?.alarms?.until || 0;
+  return u === -1 ? "alarms off" : `alarms snoozed till ${new Date(u * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}`; };
+async function setAlarms(more, said, after) {
+  if (await attempt(() => ask("windrf-fud", "alarms", more))) { if (said) note(said); await refresh(); after?.(); }
+}
 function drawAlarm() {
-  const a = (home.fud?.dets || []).filter(alarming), key = a.map(d => d.hit.key).join();
+  const a = (home.fud?.dets || []).filter(rings), key = a.map(d => d.hit.key).join();
   if (key === home.alarmed) return;
   home.alarmed = key;
   $("alarm").hidden = !a.length;
@@ -191,7 +205,8 @@ function drawAlarm() {
   const d = a[0];
   put($("alarm"), h("span", { class: "grow" }, `${d.following ? "FOLLOWED" : d.hit.cat === "hackdev" ? "HACKER DEVICE" : "ATTACK"}: ${d.hit.label} ${d.hit.name}, ${d.hit.rssi} dBm${a.length > 1 ? `, and ${a.length - 1} more` : ""}`),
     h("button", { onclick: () => open("detect", { key: d.hit.key }) }, "Details"),
-    h("button", { onclick: async () => { for (const x of a) await attempt(() => ask("windrf-fud", "ack", { key: x.hit.key })); refresh(); } }, a.length > 1 ? "Acknowledge all" : "Acknowledge"));
+    h("button", { onclick: async () => { for (const x of a) await attempt(() => ask("windrf-fud", "ack", { key: x.hit.key })); refresh(); } }, a.length > 1 ? "Acknowledge all" : "Acknowledge"),
+    h("button", { onclick: () => setAlarms({ snooze: 15 }, "alarms snoozed for 15 minutes. Settings, Alarms, to ring again") }, "Snooze 15 min"));
 }
 
 /** What to show instead of a page whose part is off. Returns true if it did. */
@@ -374,7 +389,7 @@ function pageMap(root) {
   let me, shown = localStorage.trip ? +localStorage.trip : null, trips = [], size, followed = false, maps = [], download = null, layer;
   attempt(async () => {
     await lookMaps();
-    if (!maps.length) note("no offline map on the uConsole");
+    if (!maps.length) note(`no offline map on ${machine()}`);
   });
   async function lookMaps() {
     ({ maps, download } = await call("/api/maps"));
@@ -509,9 +524,9 @@ function pagePlanes(root) {
 /** A program with an address of its own, some ports further on. */
 const guest = further => `${location.protocol}//${location.hostname}:${+location.port + further}`;
 const remote = () => location.protocol === "https:";
-/** The uConsole made its certificate itself, so each browser asks once for each of its three ports. */
+/** WindRF's machine made its certificate itself, so each browser asks once for each of its three ports. */
 const certificates = r => h("div", {},
-  "Browsers warn about the certificate, because the uConsole made it itself. Before accepting it, check that the browser shows this SHA-256 fingerprint:",
+  `Browsers warn about the certificate, because ${machine()} made it itself. Before accepting it, check that the browser shows this SHA-256 fingerprint:`,
   h("div", { class: "dim", style: "word-break: break-all" }, r.fingerprint || "(not made yet)"),
   remote() && h("div", { class: "bar" }, "Listen and Mesh have ports of their own. Open each once to accept it there too:",
     [["Listen", 20], ["Mesh", 10]].map(([t, n]) => h("a", { href: `${guest(n)}/`, target: "_blank", rel: "noopener" }, t))));
@@ -534,6 +549,30 @@ function setTheme(id) {
   localStorage.theme = document.documentElement.dataset.theme = id;
   term?.draw();
 }
+/** Samples a second for Listen. More than the first asks, because it works the USB harder. */
+function listenRate() {
+  const r = home.state.sdr_rate, sdr = part("sdr");
+  if (!r || !sdr || sdr.missing) return null;
+  const pick = async v => {
+    if (v > r.rates[0] && !await confirmFirst(`${r.warning} Use ${v / 1e6} MS/s anyway?`, "Use it")) return;
+    if (await attempt(() => call("/api/sdr/rate", { rate: v }))) { note(`Listen uses ${v / 1e6} MS/s${sdr.on ? " from its next start" : ""}`); await refresh(); }
+  };
+  return [h("h1", {}, "Listen"), h("div", {}, "Samples a second from the SDR. More shows more of a band at once."),
+    h("div", { class: "bar" }, r.rates.map(v => h("button", { class: v === r.rate ? "on" : "", "data-k": `rate${v}`, onclick: () => pick(v) }, `${v / 1e6} MS/s`)))];
+}
+
+function alarmSettings(redraw) {
+  const a = home.fud?.alarms, set = (more, said) => setAlarms(more, said, () => keepFocus(redraw));
+  if (!a) return [h("h1", {}, "Alarms"), h("div", { class: "dim" }, "Turn Detect on to set which alarms ring.")];
+  const flip = k => set({ kinds: a.kinds.includes(k) ? a.kinds.filter(x => x !== k) : [...a.kinds, k] });
+  return [h("h1", {}, "Alarms"),
+    h("div", {}, snoozed() ? `${snoozeText()[0].toUpperCase()}${snoozeText().slice(1)}. Red detections are still listed.` : "Which alarms ring. Red detections are listed either way."),
+    h("div", { class: "bar" }, ALARMS.map(([k, t, what]) => h("button", { class: a.kinds.includes(k) ? "on" : "", "data-k": `alarm-${k}`, title: what, onclick: () => flip(k) }, t))),
+    h("div", { class: "bar" }, snoozed() ? h("button", { "data-k": "alarm-ring", onclick: () => set({ snooze: 0 }, "alarms ring again") }, "Ring again")
+      : [["15 min", 15], ["1 hour", 60], ["4 hours", 240], ["Until I turn them on", -1]].map(([t, m]) =>
+        h("button", { "data-k": `snooze${m}`, onclick: () => set({ snooze: m }, m === -1 ? "alarms off until you turn them on here" : `alarms snoozed for ${t}`) }, m === -1 ? "Off" : `Snooze ${t}`)))];
+}
+
 function pageSettings(root) {
   let found = null, looking = false;
   const look = async () => { looking = true; keepFocus(draw); await attempt(async () => found = (await call("/api/boards", {})).boards); looking = false; keepFocus(draw); };
@@ -545,8 +584,10 @@ function pageSettings(root) {
     const r = home.state.remote, theme = document.documentElement.dataset.theme;
     put(root, h("h1", {}, "Theme"), h("div", { class: "bar" }, THEMES.map(([id, t]) => h("button", { class: id === theme ? "on" : "", "data-k": id, onclick: () => { setTheme(id); keepFocus(draw); } }, t))),
       boardsFound(found, looking, look, use),
+      alarmSettings(draw),
+      listenRate(),
       h("h1", {}, "Remote access"),
-      r.code === null && r.on ? [h("div", {}, "You are using it now. It is switched at the uConsole."), certificates(r)] : [
+      r.code === null && r.on ? [h("div", {}, `You are using it now. It is switched on ${machine()}'s own screen.`), certificates(r)] : [
         h("div", {}, r.on ? "Other computers on your network can open one of these, and need the code." : "Off. Turn it on to use WindRF from another computer on your network. The terminal stays here."),
         r.on && h("dl", {}, h("dt", {}, "Code"), h("dd", {}, h("b", {}, r.code)), r.addresses.map((a, i) => [h("dt", {}, i ? "or" : "Address"), h("dd", {}, a)])),
         r.on && certificates(r),
@@ -593,7 +634,7 @@ function pageHelp(root) {
   const dl = rows => h("dl", {}, rows.filter(Boolean).map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
   put(root,
     h("h1", {}, "Start"),
-    dl([["Detect", "needs a board on USB: the ESP32-C5 sensor, or a StickS3 or Cardputer ADV with FUD-Firmware 0.70b or later. Settings, Test for RF devices, assigns it"],
+    dl([["Detect", "needs a board on USB: one running Wingman (an ESP32-C5 today), or a StickS3 or Cardputer ADV with FUD-Firmware 0.70b or later. bin/windrf-flash puts either on a board. Settings, Test for RF devices, assigns it"],
       ["Backpack", "the FUD board. With an RF pack (CC1101, nRF24) it adds 433 MHz, jamming and the waterfalls"],
       ["GPS", "for Wardrive, your trips, and where detections were heard"],
       ["SDR", "an RTL-SDR runs Planes or Listen, one at a time"],
@@ -601,11 +642,12 @@ function pageHelp(root) {
     h("div", { class: "dim" }, "A part whose hardware is missing has no icon. Each part is also a command, bin/windrf-<part>, with status, start and stop. Its README says more."),
     h("h1", {}, "Detect"),
     dl([["Red", "an alarm. Acknowledge quiets it; Ignore marks it as your own gear for good (~/.config/windrf/ignore.txt)"],
+      ["Snooze", "on the alarm bar, 15 minutes of quiet. Settings, Alarms, picks which kinds ring, snoozes longer, or turns them off"],
       ["sure", "confidence: high, medium, low"], ["for", "how long it has been around"], ["dBm", "signal. Nearer to 0 is closer"],
       ["Followed", "it changed its address and was kept by its signal"], ["Warning", "still here after you moved: a tracker that came along. The one to look at"],
       ["guarding ch", "the sensor spends extra time on your own Wi-Fi channel, to catch deauths aimed at you"]]),
     h("h1", {}, "Keys"),
-    h("dl", {}, [["Arrows", "move"], ["Enter", "choose"], ["Esc", "back, then the icons"], ["Space", "turn the part under the cursor on or off"], ["Alt+1 to 9", "open the first page, the second..."], ["?", "this page"], ["Alt+Enter", "maximize over the desktop's bars, and back"], home.state.terminal && ["Ctrl+`", "terminal"]].filter(Boolean).map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+    h("dl", {}, [["Arrows", "move"], ["Enter", "choose"], ["Esc", "back, then the icons"], ["Space", "turn the part under the cursor on or off"], ["Alt+1 to 9", "open the first page, the second..."], ["?", "this page"], ["Alt+Enter", "maximize over the desktop's bars, and back"], home.state?.terminal && ["Ctrl+`", "terminal"]].filter(Boolean).map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
   );
 }
 

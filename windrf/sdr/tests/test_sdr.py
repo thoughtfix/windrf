@@ -70,3 +70,58 @@ class Bookmarks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Rate(unittest.TestCase):
+    def setUp(self):
+        from windrf.sdr import rate
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.rate = rate
+        for name, value in (("FILE", Path(tmp.name) / "rate"), ("CENTERS", Path(tmp.name) / "centers.json")):
+            p = mock.patch.object(rate, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def profiles(self):
+        return {"sdrs": {"rtlsdr": {"profiles": {
+            "fm": {"center_freq": 89_100_000, "start_freq": 88_500_000, "samp_rate": 2_400_000},
+            "wx": {"center_freq": 162_500_000, "start_freq": 162_400_000, "samp_rate": 2_400_000}}}}}
+
+    def test_one_ms_unless_chosen(self):
+        self.assertEqual(1_000_000, self.rate.chosen())
+        self.rate.choose(2_400_000)
+        self.assertEqual(2_400_000, self.rate.chosen())
+        with self.assertRaises(DeviceError):
+            self.rate.choose(3_000_000)
+
+    def test_narrow_centres_on_start_then_wide_puts_it_back(self):
+        s, centers = self.profiles(), {}
+        self.assertTrue(self.rate.fit(s, 1_000_000, centers))
+        fm, wx = s["sdrs"]["rtlsdr"]["profiles"]["fm"], s["sdrs"]["rtlsdr"]["profiles"]["wx"]
+        self.assertEqual((1_000_000, 88_500_000), (fm["samp_rate"], fm["center_freq"]))
+        self.assertEqual(162_500_000, wx["center_freq"])          # its start is still in view
+        self.assertTrue(self.rate.fit(s, 2_400_000, centers))
+        self.assertEqual(89_100_000, fm["center_freq"])
+        self.assertFalse(self.rate.fit(s, 2_400_000, centers))    # nothing left to change
+
+    def test_a_centre_moved_in_openwebrx_is_kept(self):
+        s, centers = self.profiles(), {}
+        self.rate.fit(s, 2_400_000, centers)
+        s["sdrs"]["rtlsdr"]["profiles"]["fm"]["center_freq"] = 89_500_000
+        self.rate.fit(s, 2_400_000, centers)
+        self.assertEqual(89_500_000, s["sdrs"]["rtlsdr"]["profiles"]["fm"]["center_freq"])
+
+    def test_apply_writes_only_on_change(self):
+        s, wrote = self.profiles(), []
+        self.rate.apply(lambda: s, wrote.append)
+        self.rate.apply(lambda: s, wrote.append)
+        self.assertEqual(1, len(wrote))
+
+    def test_the_waterfall_is_slowed_but_never_sped_up(self):
+        s = self.profiles()
+        self.assertTrue(self.rate.slow_waterfall(s))
+        self.assertEqual(self.rate.FPS, s["fft_fps"])
+        s["fft_fps"] = 2
+        self.assertFalse(self.rate.slow_waterfall(s))
+        self.assertEqual(2, s["fft_fps"])

@@ -25,6 +25,10 @@ class Hello(unittest.TestCase):
         b = boards.hello(line("H,windrf-c5,0.5,2,v5.5,power,xiao"))
         self.assertEqual(("Wingman", "XIAO ESP32-C5"), (b["runs"], b["board"]))
 
+    def test_the_sensor_by_its_new_name(self):
+        b = boards.hello(line("H,wingman,0.6,2,v5.5,power,xiao"))
+        self.assertEqual(("Wingman", "XIAO ESP32-C5", "0.6"), (b["runs"], b["board"], b["firmware"]))
+
     def test_anything_else(self):
         for text in ("ordinary log", "$H,fud,v1,1,StickS3,1,1*00", line("D,aabb,B,HAK,H,-61,1,0,41,42"), line("H,other,1,2,3,4,5")):
             with self.subTest(text):

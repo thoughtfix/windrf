@@ -2,7 +2,7 @@
 
 Part of the [vibecoder guide](../../vibecoder_guide.md).
 
-Example: SquachWatch-CYD, FUD-Boy, or a Meshtastic radio on USB.
+Example: SquachWatch-CYD, a Heltec V4, or another Meshtastic radio on USB.
 
 - Read: [core API](../../windrf/core/API.md) "What is on USB", `windrf/core/boards.py`, [backpack API](../../windrf/backpack/API.md)
 - Change: `hello()` and the names in `boards.py` so Test for RF devices knows it. Then either reuse the backpack (if it

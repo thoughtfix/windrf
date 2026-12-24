@@ -12,6 +12,7 @@ COMMANDS = {        # name: (what it takes, what it does)
     "info": ("", "the API version, these commands and the radio settings"),
     "state": ("", "everything around now"),
     "ack": ("key", "quiet one detection's alarm"),
+    "alarms": ("kinds, snooze", "which alarms ring, and snooze them for some minutes"),
     "ignore": ("key", "ignore this device from now on"),
     "ignored": ("", "the ignore list"),
     "unignore": ("entry", "take one entry off the ignore list"),
@@ -46,6 +47,10 @@ class Fud:
 
     def ack(self, key):
         return self.ask("ack", key=key)["ok"]
+
+    def alarms(self, kinds=None, snooze=None):
+        more = {k: v for k, v in (("kinds", kinds), ("snooze", snooze)) if v is not None}
+        return self.ask("alarms", **more)
 
     def ignore(self, key):
         return self.ask("ignore", key=key)["ok"]

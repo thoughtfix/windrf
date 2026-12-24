@@ -33,10 +33,11 @@ builds: FUD on an ESP32-S3 (StickS3, Cardputer ADV), Wingman on an ESP32-C5. Wit
 
 | Setup | Has |
 |---|---|
-| **uConsole with the AIO v2 board** and an ESP32-C5 on its internal USB | SDR, GPS and LoRa on board, so every row above but 6 and 7. Built and tested on this |
+| **uConsole with the AIO v2 board** and an ESP32-C5 running Wingman on its internal USB | SDR, GPS and LoRa on board, so every row above but 6 and 7. Built and tested on this |
 | ...plus an M5StickS3 or Cardputer ADV with an RF pack | Everything |
 | **Raspberry Pi with an M5StickS3**, no RF pack | Rows 1 and 6: the window, maps and detection |
 | **Raspberry Pi with an M5StickS3 and an RF pack** | Rows 1, 6 and 7: also sub-GHz, jamming and waterfalls |
+| **Waveshare PocketTerm35** (a Pi 5 with a 640x480 touch screen) with an M5StickS3 and an RF pack | The same rows. The window fits its screen and takes touch. The install and the window are tested on it; it never has an AIO v2 board |
 
 ## Future support
 
@@ -47,15 +48,13 @@ Not working yet. Each would be its own piece of work.
 | A Heltec V4 on USB, running Meshtastic, with its GPS | Meshtastic and a position on any Pi, without an AIO v2 board |
 | An M5StickS3 or Cardputer ADV with a Grove GPS | The board's own GPS as WindRF's position, so a Pi with only that board can place detections. FUD already says when it has a GPS |
 | SquachWatch-CYD on a CYD, over USB | Detection from a CYD. Needs a link added to SquachWatch-CYD, like FUD's |
-| FUD-Boy with the PC link | Detection and FUD-Boy's features from an ESP32 without a Pingequa board |
-| Waveshare PocketTerm35 | A smaller screen. See below |
 | Maps outside the United States | Offline maps anywhere |
 
 ## What it is built for
 
-1. **A small screen that is easy to read and move around in.** Keyboard first, no touch needed. The uConsole and its
-   AIO v2 board come first. The Waveshare PocketTerm35 may be next: only 640x480, so a harder fit, paired with an
-   M5StickS3, an RF pack and a Grove GPS.
+1. **A small screen that is easy to read and move around in.** Keyboard first. The uConsole and its AIO v2 board come
+   first. The Waveshare PocketTerm35 is next: 640x480 and a touch screen, so buttons and rows grow there, and pages
+   scroll. It pairs with an M5StickS3, an RF pack and, later, a Grove GPS.
 2. **Turning hardware and services on and off is easy.** Every part is a switch on the Home page, or one command.
    Nothing starts by itself.
 3. **It knows about conflicts and prevents them.** Parts that need the same radio cannot run at once. WindRF says

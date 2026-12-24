@@ -1,11 +1,11 @@
-"""Finds and powers the ESP32-C5 sensor."""
+"""Finds and powers the sensor: an ESP32 board running Wingman, today an ESP32-C5."""
 import re
 import time
 from pathlib import Path
 
 from . import CONFIG, DeviceError, power
 
-MAC_FILE = CONFIG / "c5-mac"          # written by wingman/flash.sh
+MAC_FILE = CONFIG / "c5-mac"          # written by bin/windrf-flash wingman, or Test for RF devices
 BY_ID = Path("/dev/serial/by-id")
 
 
@@ -40,7 +40,7 @@ class Sensor:
     def __enter__(self):
         import serial
         if not self.port and not MAC_FILE.exists():
-            raise DeviceError("no sensor set up yet. Run wingman/flash.sh first")
+            raise DeviceError("no sensor set up yet. Flash a board with bin/windrf-flash wingman MAC, or choose one in Settings, Test for RF devices")
         if not self.port and power.is_on("USB") is False:
             power.switch("USB", True)
             self.switched = True

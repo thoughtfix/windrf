@@ -77,7 +77,7 @@ One program can use the board at a time, so check `Client.alive("windrf-fud")` f
 
 | Name | Does |
 |---|---|
-| `Sensor(port, keep_power, backlog)` | all optional. Opens the board chosen with `flash.sh`, and powers the USB rail if it is off. `keep_power` leaves the rail on afterwards. `backlog` starts with what the sensor kept while nobody read |
+| `Sensor(port, keep_power, backlog)` | all optional. Opens the board chosen with `bin/windrf-flash wingman` or Test for RF devices, and powers the USB rail if it is off. `keep_power` leaves the rail on afterwards. `backlog` starts with what the sensor kept while nobody read |
 | `Sensor.send(command)` | any command in [protocol.md](../../wingman/protocol.md). Band, antenna, scan and guard are sent again if the board restarts |
 | `Sensor.readline()` | one line, or `""` after a tenth of a second with nothing |
 | `find_port()` | the chosen board's serial port, or None |

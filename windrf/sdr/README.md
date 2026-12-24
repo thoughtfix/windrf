@@ -34,3 +34,21 @@ To remove it: `sudo apt purge openwebrx`, and delete the five files named above.
 **Bookmarks from SDR++.** `bin/windrf-sdr import ~/.config/sdrpp/frequency_manager_config.json` adds its bookmarks to
 OpenWebRX+, and a band for any group of them that no band shows. Those below 24 MHz are left out: this SDR cannot tune them.
 Run it again after adding more: nothing is added twice.
+
+## Sample rate
+
+Listen asks the SDR for 1 MS/s unless you choose more: Settings, Listen, in the window, or
+
+    bin/windrf-sdr rate           # what it is, and the choices
+    bin/windrf-sdr rate 2.4       # 1, 1.2, 1.6, 2.048 or 2.4 MS/s
+
+More shows more of a band at once, and works USB harder. On the uConsole every USB device shares one controller
+(`dwc2`), so the window asks before more than 1. [rate.py](rate.py) writes the rate into every OpenWebRX+ profile when Listen starts. A profile whose
+start frequency would fall out of the narrower view is centred on it, and its own centre, kept in
+`~/.config/windrf/sdr-centers.json`, comes back when the view is wide enough. Planes keeps its own rate.
+
+Do not watch a moving waterfall over VNC on a uConsole CM5. Fast tuning in OpenWebRX+ or SDR++ Brown while a VNC client
+was connected hard-froze it every time, and never with VNC closed. Use WindRF's remote access (`windrf-home --lan`)
+to listen from another computer instead.
+
+The waterfall is kept to 5 lines a second (OpenWebRX+'s `fft_fps`, 9 by default), or fewer if you set fewer.

@@ -26,6 +26,7 @@ graphical screen should make them outside its drawing thread. One connection ser
 | `info` | | `api`, `commands`, `radio` (the settings allowed), `cats` |
 | `state` | | everything around now, below |
 | `ack` | `key` | `ok`. Quiets that detection's alarm. False if it is gone |
+| `alarms` | `kinds`, `snooze` | `ok`, `kinds`, `until`. `kinds` are those that ring: `attack` (deauth, jamming), `hackdev`, `followed`. `snooze` is minutes, 0 ends it, -1 until turned back on. Lasts |
 | `ignore` | `key` | `ok`. Ignores the device from now on. Refused for deauth and jamming alarms: each kind shares one key |
 | `ignored` | | `entries`, such as `"ssid MyHomeWiFi"` |
 | `unignore` | `entry` | `ok`. False if it was not listed |
@@ -57,6 +58,7 @@ following along. Times are Unix seconds. Signal is dBm. Addresses are 12 hex dig
 | `guard` | the setting: `auto` or `off` |
 | `recording` | `file` and `bytes` of the one being written, or null |
 | `places_on` | whether places are kept |
+| `alarms` | `kinds` that ring, and `until`: when a snooze ends, -1 for until turned back on, 0 for not snoozed. A detection whose alarm is off or snoozed is still listed red; it only does not ring |
 | `errors` | the latest problems, as text to show |
 | `scans` | network lists received |
 | `hello`, `status` | the sensor's raw records. Use `sensor` instead |

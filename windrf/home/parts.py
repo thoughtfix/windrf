@@ -48,12 +48,12 @@ def on_usb(mac_file, name, how):
 
 
 def no_sensor():
-    return on_usb(SENSOR, "the ESP32-C5", "no ESP32-C5 set up yet. See wingman/README.md")
+    return on_usb(SENSOR, "the ESP32-C5", "no sensor set up yet: bin/windrf-flash wingman MAC, or Test for RF devices in Settings")
 
 
 def no_detect():
     """Either board will do."""
-    return no_sensor() and no_backpack() and "needs a StickS3 with FUD-Firmware or an ESP32-C5 on USB"
+    return no_sensor() and no_backpack() and "needs a board on USB: FUD-Firmware on a StickS3 or Cardputer ADV, or Wingman on an ESP32-C5"
 
 
 def no_backpack():
@@ -74,15 +74,15 @@ def no_sdr():
 
 
 def no_planes():
-    return no_sdr() if installed("readsb") and Path("/usr/local/share/tar1090/html").is_dir() else "readsb and tar1090 are not installed"
+    return no_sdr() if installed("readsb") and Path("/usr/local/share/tar1090/html").is_dir() else "readsb and tar1090 are not installed: ./install.sh add planes"
 
 
 def no_listen():
-    return no_sdr() if installed("openwebrx") else "OpenWebRX+ is not installed. See windrf/sdr/README.md"
+    return no_sdr() if installed("openwebrx") else "OpenWebRX+ is not installed: ./install.sh add sdr"
 
 
 def no_mesh():
-    return "" if installed("meshtasticd") else "meshtasticd is not installed"
+    return "" if installed("meshtasticd") else "meshtasticd is not installed: ./install.sh add mesh"
 
 
 class Part:

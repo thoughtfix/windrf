@@ -70,7 +70,7 @@ def choose(mac):
     """Remembers which board to use. Never the sensor: the two look alike on USB."""
     mac = mac.strip().lower()
     if mac == saved(SENSOR_FILE):
-        raise DeviceError("that is the ESP32-C5 sensor, not a backpack")
+        raise DeviceError("that board is the sensor, running Wingman, not a backpack")
     if mac not in ports():
         raise DeviceError("no such board on USB. Run windrf-backpack use, without an address, to list them")
     MAC_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -90,7 +90,7 @@ class Link:
         if not self.mac:
             raise DeviceError("no backpack chosen. Run windrf-backpack use")
         if self.mac == saved(SENSOR_FILE):
-            raise DeviceError("that board is the ESP32-C5 sensor. Run windrf-backpack use")
+            raise DeviceError("that board is the sensor, running Wingman. Run windrf-backpack use")
         try:
             self.open(serial)
         except BaseException:

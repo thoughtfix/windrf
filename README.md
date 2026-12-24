@@ -5,7 +5,7 @@ Wind, like a clock.
 A set of radio tools for the ClockworkPi uConsole. Each part stands alone, with its own command,
 code and tests. `windrf-home` brings them together in one window.
 
-Version 0.51b. Early, and tested on one uConsole.
+Version 0.52b. Early, and tested on one uConsole.
 
 ![Listen: weather radio on OpenWebRX+, used from a browser on another computer](docs/screenshots/listen.png)
 
@@ -27,7 +27,7 @@ What they stand on:
 | Directory | Holds |
 |---|---|
 | [wingman](wingman/README.md) | firmware that makes the ESP32-C5 a Wi-Fi and Bluetooth LE sensor |
-| [windrf/core](windrf/core/README.md) | settings, power rails, the link to the ESP32-C5, and how parts talk |
+| [windrf/core](windrf/core/README.md) | settings, power rails, the link to the sensor running Wingman, and how parts talk |
 
 [FEATURES.md](FEATURES.md) says what each piece of hardware adds. [architecture.md](architecture.md) shows how they fit together and talk.
 [todo.md](todo.md) is what comes next. [field-test.md](field-test.md) is what to test out of the house.
@@ -47,11 +47,11 @@ More, including the other themes, in [docs/screenshots](docs/screenshots).
 ## Hardware
 
 Nothing here is required. Any Raspberry Pi will do, and each part needs only its own radio. An M5StickS3 with
-FUD-Firmware on USB is enough for `windrf-fud`, and so is an ESP32-C5. `windrf-home` shows what your machine can do, and says what the rest would need. Built and tested on:
+FUD-Firmware on USB is enough for `windrf-fud`, and so is an ESP32-C5 running Wingman, WindRF's own firmware. `windrf-home` shows what your machine can do, and says what the rest would need. Built and tested on:
 
 - ClockworkPi uConsole with a Raspberry Pi CM5
 - HackerGadgets AIO v2 board: SDR, LoRa, GPS
-- Seeed XIAO ESP32-C5 on the internal USB port. The Waveshare ESP32-C5-Zero is supported too
+- Seeed XIAO ESP32-C5 running Wingman, on the internal USB port. The Waveshare ESP32-C5-Zero works too
 - M5StickS3 and Cardputer ADV running FUD-Firmware, with a CC1101 and nRF24
 
 ## Start
@@ -95,6 +95,13 @@ Each part can be worked on alone:
 2. Its README says what it does, what it needs, and what others may use from it. Reading that, and
    no other part's code, should be enough to work on something next to it
 3. Parts may use each other's code. To reach a running service, use `windrf/core/service.py`
+
+## The icon
+
+<img src="windrf/home/web/icon.svg" width="96" alt="WindRF icon"> <img src="docs/winding-key.jpg" height="96" alt="a clock winding key">
+
+A clock winding key, the kind that winds a mantel clock, with gears for its holes and radio waves on either side.
+"Wind" as in winding a clock. The photo is by Anonimski on [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mainspring_wind-up_keys.jpg), CC0.
 
 ## Credits and license
 

@@ -10,6 +10,7 @@ from pathlib import Path
 from .. import __version__
 from ..core import DeviceError
 from ..core.daemon import Daemon, need_sdr, wait
+from . import rate
 
 ADDRESS = "127.0.0.1", 8073
 INSTALLED = Path("/usr/bin/openwebrx")
@@ -93,6 +94,7 @@ def start(args):
     def before():
         need_sdr()
         settle()
+        rate.apply(lambda: json.loads(SETTINGS.read_text()), lambda s: put(SETTINGS, s))
 
     def after():
         if not wait(answers, 30):
@@ -103,6 +105,17 @@ def start(args):
 
 def stop(args):
     print("stopped" if DAEMON.stop() else "not running")
+    return 0
+
+
+def set_rate(args):
+    if args.rate is None:
+        print(f"{rate.mss(rate.chosen())}. Choices: {', '.join(rate.mss(r) for r in rate.RATES)}")
+        return 0
+    r = rate.choose(round(float(args.rate) * 1e6) if float(args.rate) < 100 else args.rate)
+    print(f"Listen uses {rate.mss(r)} from its next start" + (". Turn it off and on to use it now" if running() else ""))
+    if r > rate.DEFAULT:
+        print(rate.WARNING)
     return 0
 
 
@@ -117,6 +130,9 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     for name, do, text in (("start", start, "power the SDR and start OpenWebRX+"), ("stop", stop, "stop it, and the SDR if this started it"), ("status", status, "on or off")):
         sub.add_parser(name, help=text).set_defaults(run=do)
+    s = sub.add_parser("rate", help="samples a second for Listen: 1 MS/s unless you choose more")
+    s.add_argument("rate", nargs="?", help="in MS/s: 1, 1.2, 1.6, 2.048 or 2.4")
+    s.set_defaults(run=set_rate)
     s = sub.add_parser("import", help="bring in bookmarks from SDR++ (its frequency_manager_config.json)")
     s.add_argument("file")
     s.set_defaults(run=bring_in)

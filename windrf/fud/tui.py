@@ -18,6 +18,7 @@ from ..backpack.cli import describe
 from ..core import DeviceError
 from .classify import AUTH, WEAK_AUTH, clean
 from ..core.geo import meters
+from .alarms import Alarms
 from .detections import CATS, MAYBE
 
 AMBER, DIM, PICK, RED = "color(214)", "color(136)", "black on color(214)", "bold white on red"
@@ -87,6 +88,7 @@ class Tui:
         self.bands = BANDS                  # those the backpack has a radio for
         self.fall, self.fall_band = [], ""          # the waterfall so far, newest first
         self.eng, self.mask, self.act = engine, mask, act or self.act_here
+        self.ringing = Alarms()
         self.stack = [["home", None]]       # [screen, what it is about]
         self.sels = {}                      # screen: selected row, kept while it is on the stack
         self.top = 0
@@ -167,7 +169,8 @@ class Tui:
         self.top = 0
 
     def alarms(self):
-        return [d for d, _ in self.eng.store.listing() if d.alarm]
+        self.ringing.fresh()
+        return [d for d, _ in self.eng.store.listing() if self.ringing.rings(d)]
 
     def found(self):
         """Rows of the list on screen: (detection, how many it stands for)."""

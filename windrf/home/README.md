@@ -8,6 +8,9 @@ a terminal at the bottom when you want one.
     bin/windrf-home --lan               # also let other computers on your network in
     bin/windrf-home --no-window         # only the server, until Ctrl+C
 
+Opened again while it is open, `windrf-home` opens one more window onto the same one. It leaves a key the running
+server takes once, in a file only you can write (`$XDG_RUNTIME_DIR/windrf-home/again`).
+
 Nothing turns on by itself. Each part has its switch on the first page, and keeps running after the window closes.
 Mesh asks first, because it transmits. A part that needs a radio another one holds offers to switch them over.
 The theme is Amber unless you choose another in Settings.
@@ -21,7 +24,7 @@ The theme is Amber unless you choose another in Settings.
 | Planes | tar1090, with the offline map, and whether the receiver hears anything. Aircraft list shows the rest of tar1090 |
 | Listen | the SDR, by OpenWebRX+: tune, hear and see the radio. Sound plays where the browser is |
 | Mesh | Meshtastic's own page, with the offline map. It connects to the uConsole's node by itself |
-| Settings | themes. Test for RF devices, which asks every board on USB what it runs and can do, and makes a FUD board the backpack or a sensor board the sensor. Remote access |
+| Settings | themes. Test for RF devices, which asks every board on USB what it runs and can do, and makes a FUD board the backpack or a Wingman board the sensor. Which alarms ring, and snoozing them. Listen's sample rate. Remote access |
 | Help | what each part needs, what Detect's labels mean, and the keys. `?` opens it |
 
 | | |
@@ -30,6 +33,9 @@ The theme is Amber unless you choose another in Settings.
 
 Keys: `?` Help, arrows move, Enter chooses, Esc goes back, Space switches the part under the cursor, Alt+1 to 9 opens a page, counting the icons shown,
 Ctrl+` the terminal, Alt+Enter maximizes over the desktop's panel and title bar and back (or the button at the bottom right).
+
+On a touch screen, such as the PocketTerm35's, buttons, rows and the status bar grow to finger size and pages scroll. The window
+picks this by itself (CSS `any-pointer: coarse`), so a machine without a touch screen keeps the compact layout.
 
 ## From another computer
 

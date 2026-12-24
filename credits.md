@@ -14,6 +14,7 @@ What WindRF took from other projects. Add a row in the same commit that takes so
 | [xterm.js](https://github.com/xtermjs/xterm.js) 5.5.0 and its fit addon 0.10.0 | MIT | the terminal, unchanged | `windrf/home/web/lib/` |
 | [Leaflet](https://leafletjs.com) 1.9.4 | BSD-2-Clause | the map, unchanged | `windrf/home/web/lib/` |
 | [EFF's short word list](https://www.eff.org/dice) 1 | CC BY 3.0 US | the words of the remote access code, without "yo-yo" | `windrf/home/words.txt` |
+| [Mainspring wind-up keys](https://commons.wikimedia.org/wiki/File:Mainspring_wind-up_keys.jpg), Anonimski, Wikimedia Commons | CC0 | photo of a winding key, cropped | `docs/winding-key.jpg` |
 
 ## Methods and facts, in our own code
 

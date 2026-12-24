@@ -109,6 +109,18 @@ class Signing(unittest.TestCase):
         self.assertTrue(d.inside(d.enter(key)))
         self.assertIsNone(d.enter(key))
 
+    def test_a_second_window_gets_in_once_with_the_key_it_left(self):
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(auth, "AGAIN", Path(t) / "windrf-home" / "again"):
+            d = auth.Door()
+            key = auth.leave_key()
+            self.assertEqual(0o600, auth.AGAIN.stat().st_mode & 0o777)
+            self.assertEqual(0o700, auth.AGAIN.parent.stat().st_mode & 0o777)
+            s = d.enter(key)
+            self.assertIn(s, d.sessions)                     # our own window, so it gets the terminal too
+            self.assertFalse(auth.AGAIN.exists())
+            self.assertIsNone(d.enter(key))
+            self.assertTrue(d.inside(d.enter(d.once)))       # the first window's key still works
+
     def test_code(self):
         d = auth.Door()
         self.assertRegex(d.code, r"^[a-z]{3,5}(-[a-z]{3,5}){3}$")

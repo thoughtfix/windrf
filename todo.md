@@ -49,6 +49,12 @@ Done: start, stop, and tar1090 in the window with the offline map. See [planes](
 
 ## Sharing the radios
 
+- [x] *DONE* Listen at 1 MS/s unless the user chooses more, with a warning: less load on the uConsole's one USB controller
+- [x] *DONE* Hard freezes found: a moving waterfall watched over VNC (wayvnc) hard-freezes the uConsole CM5, in OpenWebRX+
+      and SDR++ Brown alike, on the AIO SDR and a USB one. Without VNC, fast tuning holds; so do 6,000 retunes at
+      38 a second with no window. Not power, heat, USB, audio or the keyboard. Reporting it to wayvnc or Raspberry Pi
+      is still to do, and whether the two build freezes also had VNC connected
+
 - [ ] Live screens (motion, waterfalls, toys) may pause detection while open. It must come back by itself, after a crash too
 - [ ] `windrf-power`: rails on and off, replacing the `aiov2_ctl` automation. Note
       that `aiov2_ctl LORA on` starts `meshtasticd`, which transmits
@@ -110,9 +116,10 @@ Done: the link, `windrf-fud` with nothing else, its detections next to the senso
 Done: [windrf-home](windrf/home/README.md), here and from another computer.
 
 - [ ] Switches to leave out parts and features a user does not want. Off means not shown, not only not running
-- [ ] Mute, snooze, and filters for the alarms
+- [x] *DONE* Mute, snooze, and filters for the alarms: Snooze on the alarm bar; Settings, Alarms, for kinds, longer snoozes and off
 - [ ] Detections on the map: done for the last day. Next: pick a time span, and open one from the Detect page
 - [ ] Meshtastic's page ignores our themes, and is tight on this screen
+- [x] *DONE* A touch layout, chosen by itself on a touch screen: tested on the PocketTerm35, the uConsole unchanged
 
 ## Before it goes public
 
@@ -131,7 +138,10 @@ Done: [windrf-home](windrf/home/README.md), here and from another computer.
 
 - [x] *DONE* `install.sh` with setups (basic, uconsole, extras), `add`, `remove` and `status`, recording what each part changed
 - [x] *DONE* `bin/windrf-flash`: FUD-Firmware from its releases, the C5 sensor from `prebuilt/`
-- [ ] Try `install.sh` on a fresh Raspberry Pi OS, both setups, then `remove` everything and check nothing is left
+- [ ] Try `install.sh` on a fresh Raspberry Pi OS, both setups, then `remove` everything and check nothing is left.
+      Done on a fresh Pi 5 for basic, planes and sdr: nothing left. Still to do: uconsole on a fresh uConsole, and mesh
+- [ ] The installer looks at the hardware first and proposes only the parts it can use, for the user to confirm
+- [ ] Detect, and the sensor, pick the board by themselves when only one FUD or Wingman board is on USB
 
 ## The Pi's own radios, as a choice
 

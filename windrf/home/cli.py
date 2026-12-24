@@ -6,10 +6,12 @@ import signal
 import subprocess
 import sys
 import threading
+import urllib.request
 from pathlib import Path
 
 from .. import __version__
 from ..core import DeviceError
+from . import auth
 from .server import Home, PORT, addresses, serve
 
 DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
@@ -31,7 +33,23 @@ def window(url):
     if not browser:
         raise DeviceError("chromium is missing. Use --no-window and open the address yourself")
     return subprocess.Popen([browser, f"--app={url}", f"--user-data-dir={DATA / 'windrf/browser'}", "--start-maximized", "--no-first-run",
-                             "--no-default-browser-check", "--class=windrf-home"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             "--no-default-browser-check", "--password-store=basic", "--class=windrf-home"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def running(port):
+    """True if a windrf-home already answers on this port, here."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2) as r:
+            return b"<title>WindRF" in r.read(4096)
+    except OSError:
+        return False
+
+
+def again(port):
+    """WindRF is open already: one more window onto it, with a key it takes once."""
+    w = window(f"http://127.0.0.1:{port}/#{auth.leave_key()}")
+    w.wait()
+    return 0
 
 
 def icon():
@@ -69,6 +87,10 @@ def main(argv=None):
     try:
         if args.icon:
             return icon()
+        if not args.no_window and running(args.port):
+            if args.lan:
+                print("windrf-home is open already: turn remote access on in its Settings", file=sys.stderr)
+            return again(args.port)
         home = Home(lan=args.lan)
         servers = serve(home, args.port)
         url = f"http://127.0.0.1:{args.port}/#{home.door.once}"

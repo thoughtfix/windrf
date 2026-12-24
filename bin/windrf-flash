@@ -100,7 +100,7 @@ case "${1:-}" in
       *) echo "Wingman's builds so far: xiao-c5, c5-zero (both ESP32-C5). More chips and boards come later"; exit 2 ;;
     esac
     check "$2" wingman "Wingman $(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' "$here/wingman/main/main.c") for the $name. It becomes the sensor"
-    exec "$here/wingman/flash.sh" --adopt "$(echo "$2" | tr a-f A-F)"
+    "$here/wingman/flash.sh" --adopt "$(echo "$2" | tr a-f A-F)"
     ;;
   fud)
     [ $# -ge 2 ] || usage

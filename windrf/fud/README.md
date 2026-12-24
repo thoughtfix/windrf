@@ -5,7 +5,7 @@ drones, hacker gadgets and Wi-Fi attacks. It listens with a
 [StickS3 or Cardputer that runs FUD-Firmware](../backpack/README.md), with an [ESP32-C5](../../wingman/README.md), or
 with both. One is enough, and more makes it better:
 
-| | StickS3 | ESP32-C5 | Both |
+| | FUD-Firmware board (StickS3) | Wingman board (ESP32-C5) | Both |
 |---|---|---|---|
 | Cameras, drones, hacker gadgets, trackers, deauth alarms | yes | yes | yes |
 | Tells AirTags from iPhones | no | yes | yes |
@@ -56,6 +56,11 @@ keyboard only. An alarm fills Home until you deal with it.
 
 The Menu holds the rest: attack watch, history, networks, Bluetooth, channels, the radio settings,
 recording and the ignore list. History, recording and the ignore list need the service.
+
+**Which alarms ring.** Attacks (deauth, jamming), hacker gadgets and followed devices each ring unless turned off,
+and all of them can be snoozed for a while or until turned back on: Settings, Alarms, in `windrf-home`, or the
+service's `alarms` command. It is kept in `~/.config/windrf/alarms.json`, and this screen follows it. A detection
+that does not ring is still red in the lists.
 
 **Attack watch.** Deauth frames throw devices off Wi-Fi. A few are normal, when something leaves a
 network. WindRF alarms at 10 in 7 seconds or 15 in a minute for one network, not counting a radio's automatic

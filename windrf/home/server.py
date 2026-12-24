@@ -22,6 +22,7 @@ from ..maps.get import Download, MOST, TILE_BYTES, checked, total
 from ..maps.tiles import describe, middle, tile
 from . import auth
 from ..mesh.nodes import Nodes
+from ..sdr import rate as sdr_rate
 from .parts import Parts, battery, mesh_on
 from .term import Terminal
 
@@ -101,10 +102,11 @@ class Home:
         b = battery()
         return {"version": __version__, "parts": self.parts.state(), "battery": b and {"percent": b[0], "charging": b[1]},
                 "time": time.time(), "terminal": local, "host": socket.gethostname(),
-                # Only the uConsole's own window may show the code that lets others in.
+                # Only WindRF's own window, on its own machine, may show the code that lets others in.
                 "remote": {"on": self.lan, "code": self.door.code if self.lan and local else None,
                            "addresses": addresses() if self.lan and local else [],
-                           "fingerprint": fingerprint() if self.lan else ""}}
+                           "fingerprint": fingerprint() if self.lan else ""},
+                "sdr_rate": {"rate": sdr_rate.chosen(), "rates": sdr_rate.RATES, "warning": sdr_rate.WARNING}}
 
 
 def ask_service(name, req):
@@ -330,6 +332,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.home.download:
                 self.home.download.stopped.set()
             return {"ok": True}
+        if path == "/api/sdr/rate":
+            return {"rate": sdr_rate.choose(req["rate"])}
         if path == "/api/boards":
             return self.home.find_boards()
         if path == "/api/boards/use":

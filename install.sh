@@ -1,12 +1,13 @@
 #!/bin/sh
 # Sets up what WindRF stands on, on Raspberry Pi OS or Debian 13 (trixie), 64-bit, with a desktop.
 #
+#   ./install.sh                                    asks, part by part, what to add and remove
 #   ./install.sh [--dry-run] add SETUP|PART...      set up, or again: a second run changes nothing
 #   ./install.sh [--dry-run] remove SETUP|PART...   undo what add did, and only that
 #   ./install.sh status                             what is added
 #
 # SETUP, one of:
-#   basic      any Raspberry Pi: gpsd GPS on USB, FUD-Firmware boards and the ESP32-C5 sensor on USB,
+#   basic      any Raspberry Pi: gpsd GPS on USB, FUD-Firmware and Wingman boards on USB,
 #              and the tools to flash both. Add "sdr planes" for a USB RTL-SDR
 #   uconsole   a ClockworkPi uConsole with the HackerGadgets AIO v2 board: basic, and the board's GPS, LoRa and SDR
 #   extras     hardware that is not supported yet: says what, adds nothing
@@ -14,30 +15,41 @@
 # --dry-run prints the commands and changes nothing.
 #
 # Nothing it adds starts at boot. Each part keeps a record in ~/.local/state/windrf/install/ of what it changed:
-# the packages it installed (not those already there), the files it made, the lines it changed and what they were,
-# and the groups it joined. remove puts back exactly those, and keeps a package another added part still needs.
+# the packages it installed (not those already there) and what apt pulled in with them, the files it made, the lines
+# it changed and what they were, and the groups it joined. remove puts back exactly those, and keeps a package another
+# added part still needs. A part whose add stopped half way can be added again, or removed.
 set -eu
 cd "$(dirname "$0")"
 HERE=$(pwd)
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}/windrf/install
 DRY=
 [ "${1:-}" = --dry-run ] && { DRY=1; shift; }
-usage() { sed -n 2,18p "$0" | cut -c3-; exit 2; }
-[ $# -gt 0 ] || usage
+usage() { sed -n 2,20p "$0" | cut -c3-; exit 2; }
+[ $# -gt 0 ] || [ -t 0 ] || usage
 TAB=$(printf '\t')
 
 run() { echo "+ $*"; [ -n "$DRY" ] || "$@"; }
-shell() { echo "+ $1"; [ -n "$DRY" ] || sh -c "$1"; }
+shell() { printf "+ %s\n" "$1"; [ -n "$DRY" ] || sh -c "$1"; }
 # note KIND TEXT: adds a line to this part's record, once
 note() { [ -n "$DRY" ] && return 0; mkdir -p "$STATE"; touch "$STATE/$PART.$1"; grep -qxF "$2" "$STATE/$PART.$1" || echo "$2" >> "$STATE/$PART.$1"; }
 lines() { cat "$STATE/$1.$2" 2>/dev/null || true; }
 added() { [ -f "$STATE/$1.added" ]; }
+# begun PART: it left a record, even if its add stopped half way. remove undoes that too
+begun() { ls "$STATE/$1".* >/dev/null 2>&1; }
 installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
 
 # apt_get PACKAGE...: installs them, and records as this part's the ones that were not there before
+# What apt pulls in with them is recorded too, as deps: remove takes back those no longer needed
 apt_get() {
   for p in "$@"; do note needs "$p"; installed "$p" || note pkgs "$p"; done
+  before=$(dpkg-query -W -f='${Package}\n' | sort)
   run sudo apt-get install -y --no-install-recommends "$@"
+  [ -n "$DRY" ] && return 0
+  dpkg-query -W -f='${Package}\n' | sort > "$STATE/.after"
+  printf '%s\n' "$before" | comm -13 - "$STATE/.after" | while read -r d; do
+    printf ' %s ' "$*" | grep -q " $d " || note deps "$d"
+  done
+  rm -f "$STATE/.after"
 }
 # owns FILE: this part is about to make FILE; remove deletes it. A file that was already there is not its own
 owns() { [ -e "$1" ] || note files "$1"; }
@@ -61,7 +73,7 @@ join_groups() {
 quiet() { for s in "$@"; do run sudo systemctl disable --now "$s" 2>/dev/null || true; done; }
 repo_key() { owns "$2"; shell "curl -fsSL $1 | gpg --dearmor | sudo tee $2 >/dev/null"; }
 repo_list() { owns "$1"; shell "echo '$2' | sudo tee $1 >/dev/null"; }
-put() { owns "$2"; run sudo install -Dm 644 "$1" "$2"; }
+put() { owns "$(dirname "$2")"; owns "$2"; run sudo install -Dm 644 "$1" "$2"; }
 
 # ---------------------------------------------------------------- the parts
 
@@ -89,6 +101,7 @@ gps() {
 
 firmware() {
   # esptool 5, for windrf-flash: FUD-Firmware on a StickS3 or Cardputer ADV, and Wingman on the ESP32-C5.
+  installed pipx || { note userfiles "$HOME/.local/state/pipx"; note userfiles "$HOME/.local/share/pipx"; }
   apt_get pipx
   pipx list --short 2>/dev/null | grep -q '^esptool ' || note pipx esptool
   run pipx install --force 'esptool>=5'
@@ -127,11 +140,49 @@ planes() {
   repo_key https://raw.githubusercontent.com/ak-rex/ClockworkPi-apt/main/debian/KEY.gpg /etc/apt/trusted.gpg.d/ak-rex.gpg
   repo_list /etc/apt/sources.list.d/ak-rex.list 'deb [arch=arm64] https://raw.githubusercontent.com/ak-rex/ClockworkPi-apt/main/debian stable main'
   run sudo apt-get update
-  apt_get tar1090 rtl-sdr
-  quiet readsb
+  # The package's own script builds readsb and puts readsb and tar1090 where no package owns them. When this part
+  # brings tar1090 in, all of that is its own, and so are the web server settings it writes when it brings lighttpd in.
+  # The script also stops unless it finds an aircraft file, which readsb only writes with an SDR plugged in:
+  # an empty one stands in while it installs.
+  mine() { installed "$1" && ! lines planes pkgs | grep -qx "$1" && return 1; return 0; }
+  lighttpd_was=; mine lighttpd || lighttpd_was=yes
+  if mine tar1090; then
+    for f in /usr/bin/readsb /usr/bin/viewadsb /lib/systemd/system/readsb.service /lib/systemd/system/tar1090.service \
+             /etc/default/readsb /etc/default/tar1090 /usr/local/share/adsb-wiki /usr/local/share/tar1090 \
+             /etc/systemd/system/default.target.wants/readsb.service; do
+      note files "$f"
+    done
+  fi
+  if [ -z "$lighttpd_was" ]; then
+    for f in 07-mod_alias 07-mod_setenv 47-stat-cache 88-tar1090 95-tar1090-otherport; do
+      note files /etc/lighttpd/conf-available/$f.conf; note files /etc/lighttpd/conf-enabled/$f.conf
+    done
+  fi
+  # systemd empties /run/readsb when readsb stops, and the build restarts it: kept until the install is done
+  stub=; [ -e /run/readsb/aircraft.json ] || stub=yes
+  if [ -n "$stub" ]; then
+    shell "sudo mkdir -p /etc/systemd/system/readsb.service.d && printf '[Service]\\nRuntimeDirectoryPreserve=yes\\n' | sudo tee /etc/systemd/system/readsb.service.d/windrf-install.conf >/dev/null"
+    run sudo systemctl daemon-reload
+    shell "sudo mkdir -p /run/readsb && echo '{\"now\":0,\"aircraft\":[]}' | sudo tee /run/readsb/aircraft.json >/dev/null"
+  fi
+  apt_get tar1090 rtl-sdr lighttpd
+  if [ -n "$stub" ]; then
+    run sudo rm -f /etc/systemd/system/readsb.service.d/windrf-install.conf /run/readsb/aircraft.json
+    run sudo rmdir --ignore-fail-on-non-empty /etc/systemd/system/readsb.service.d
+    run sudo systemctl daemon-reload
+  fi
+  quiet readsb tar1090
+  # lighttpd serves the tar1090 page. When this part brought it in, it runs only while readsb does, not from boot
+  if [ -z "$lighttpd_was" ]; then
+    put windrf/planes/readsb.service.d.conf /etc/systemd/system/readsb.service.d/windrf.conf
+    put windrf/planes/lighttpd.service.d.conf /etc/systemd/system/lighttpd.service.d/windrf.conf
+    run sudo systemctl daemon-reload
+    quiet lighttpd
+  fi
 }
 
 sdr() {
+  owns /etc/openwebrx
   owns /usr/share/keyrings/openwebrx-plus.gpg
   shell "curl -fsSL https://luarvique.github.io/ppa/openwebrx-plus.gpg | sudo gpg --dearmor --yes -o /usr/share/keyrings/openwebrx-plus.gpg"
   repo_list /etc/apt/sources.list.d/openwebrx-plus.list 'deb [arch=arm64 signed-by=/usr/share/keyrings/openwebrx-plus.gpg] https://luarvique.github.io/ppa/trixie ./'
@@ -177,6 +228,8 @@ undo() {
   lines "$PART" appended | while IFS="$TAB" read -r file line; do
     [ -e "$file" ] && shell "sudo sed -i '\\|^$line\$|d' $file"
   done
+  # pipx's own installs go first, while pipx is still there
+  for x in $(lines "$PART" pipx); do run pipx uninstall "$x"; done
   # Packages: those this part installed and no other added part needs. Another part that needs one takes it over
   gone=
   for p in $(lines "$PART" pkgs); do
@@ -190,14 +243,30 @@ undo() {
     else gone="$gone $p"; fi
   done
   [ -z "$gone" ] || run sudo apt-get purge -y $gone
+  # What came in with them: those apt would now autoremove, if it counted what other packages only suggest or
+  # recommend, and no other added part needs or pulled in. Anything else on the system is left alone
+  if [ -n "$(lines "$PART" deps)" ]; then
+    spare=$(apt-get -s autoremove -o APT::AutoRemove::SuggestsImportant=false -o APT::AutoRemove::RecommendsImportant=false \
+            2>/dev/null | awk '/^Remv /{print $2}' | sed 's/:.*//')
+    extra=
+    for d in $(lines "$PART" deps); do
+      echo "$spare" | grep -qxF "$d" || continue
+      keep=
+      for other in "$STATE"/*.added; do
+        [ -e "$other" ] || continue
+        o=$(basename "$other" .added); [ "$o" = "$PART" ] && continue
+        { lines "$o" needs; lines "$o" deps; lines "$o" pkgs; } | grep -qxF "$d" && { keep=yes; break; }
+      done
+      [ -n "$keep" ] || extra="$extra $d"
+    done
+    [ -z "$extra" ] || run sudo apt-get purge -y $extra
+  fi
   for f in $(lines "$PART" files); do [ -e "$f" ] && run sudo rm -rf "$f"; done
   for f in $(lines "$PART" userfiles); do [ -e "$f" ] && run rm -rf "$f"; done
   for g in $(lines "$PART" groups); do run sudo gpasswd -d "$USER" "$g"; done
-  for x in $(lines "$PART" pipx); do run pipx uninstall "$x"; done
   [ -z "$(lines "$PART" files)" ] || run sudo systemctl daemon-reload
   case "$(lines "$PART" files)" in *sources.list.d*) run sudo apt-get update ;; esac
   [ -n "$DRY" ] || rm -f "$STATE/$PART".*
-  [ -z "$gone" ] || echo "What these pulled in can go too, if nothing else uses it: sudo apt autoremove"
 }
 
 # ---------------------------------------------------------------- the command
@@ -213,11 +282,73 @@ expand() {
     esac
   done
 }
+# With no arguments, in a terminal: what is there, then each part with the answer it suggests. It ends by running
+# this script with add and remove, so it does nothing the arguments cannot.
+yes_no() {    # question, default y or n
+  while :; do
+    printf '%s [%s] ' "$1" "$([ "$2" = y ] && echo Y/n || echo y/N)"
+    read -r a || exit 1
+    case ${a:-$2} in [Yy]*) return 0 ;; [Nn]*) return 1 ;; esac
+  done
+}
+menu() {
+  model=$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || true)
+  esp=$(ls /dev/serial/by-id 2>/dev/null | grep -c Espressif || true)
+  sdr=$(lsusb 2>/dev/null | grep -c -i -E '0bda:283[28]' || true)
+  echo "WindRF installer. Enter takes the answer in capitals. Nothing starts at boot, and remove undoes each part."
+  echo
+  echo "This is ${model:-a machine WindRF cannot name}. On USB: $esp ESP32 board(s), $sdr RTL-SDR(s)."
+  case $model in *"Compute Module 5"*) setup=uconsole; echo "A CM5: likely a uConsole. The AIO v2 parts are only for one with that board." ;; *) setup=basic ;; esac
+  echo
+  printf 'Setup: 1 basic, any Raspberry Pi; 2 uconsole, with the AIO v2 board; 3 none, part by part [%s] ' "$([ $setup = uconsole ] && echo 2 || echo 1)"
+  read -r a || exit 1
+  case ${a:-x} in 1) setup=basic ;; 2) setup=uconsole ;; 3) setup= ;; x) ;; *) echo "1, 2 or 3"; exit 2 ;; esac
+  suggest=" $(expand ${setup:-base}) "
+  [ "$sdr" -gt 0 ] && suggest="$suggest planes sdr "
+  add= rm=
+  echo
+  for p in base gps firmware aio mesh planes sdr aiov2-ctl; do
+    case $p in
+      base) what="Python libraries, Chromium, the menu entry. Every part needs it" ;;
+      gps) what="gpsd, read only, for a GPS on USB or the AIO v2's" ;;
+      firmware) what="esptool, to flash FUD-Firmware and Wingman boards" ;;
+      aio) what="the AIO v2 board's UART, SPI and GPS. Only on a uConsole with one. Restart after" ;;
+      mesh) what="Meshtastic on the AIO v2's LoRa. It transmits while it is on" ;;
+      planes) what="aircraft on a map, with an RTL-SDR. Builds readsb: a few minutes" ;;
+      sdr) what="Listen: OpenWebRX+, with an RTL-SDR" ;;
+      aiov2-ctl) what="HackerGadgets' power switches by hand. WindRF does not need it" ;;
+    esac
+    if added "$p"; then
+      yes_no "$p, added: $what. Keep it?" y || rm="$rm $p"
+    else
+      d=n; case $suggest in *" $p "*) d=y ;; esac
+      begun "$p" && echo "  ($p stopped half way last time)"
+      yes_no "$p: $what. Add it?" $d && add="$add $p" || { begun "$p" && rm="$rm $p"; }
+    fi
+  done
+  echo
+  [ -n "$add$rm" ] || { echo "Nothing to change."; exit 0; }
+  [ -z "$add" ] || echo "Add:$add"
+  [ -z "$rm" ] || echo "Remove:$rm"
+  printf 'Go ahead? y yes, d show the commands first, n no [n] '
+  read -r a || exit 1
+  case ${a:-n} in
+    [Dd]*) [ -z "$add" ] || sh "$HERE/install.sh" --dry-run add $add; [ -z "$rm" ] || sh "$HERE/install.sh" --dry-run remove $rm
+           yes_no "Go ahead?" n || exit 0 ;;
+    [Yy]*) ;;
+    *) exit 0 ;;
+  esac
+  [ -z "$rm" ] || sh "$HERE/install.sh" remove $rm
+  [ -z "$add" ] || sh "$HERE/install.sh" add $add
+  exit 0
+}
+[ $# -gt 0 ] || menu
 verb=$1; shift
 case $verb in
   status)
     for p in $ORDER; do
       added "$p" && echo "$p: added. $(lines "$p" pkgs | wc -l) packages, $(lines "$p" files | wc -l) files of its own"
+      ! added "$p" && begun "$p" && echo "$p: stopped half way. Add it again, or remove it to undo what it did"
     done
     ls "$STATE"/*.added >/dev/null 2>&1 || echo "nothing added yet"
     exit 0 ;;
@@ -235,7 +366,8 @@ if [ "$verb" = add ]; then
 else
   for PART in $(echo "$ORDER" | tr ' ' '\n' | tac); do
     echo " $want " | tr '\n' ' ' | grep -q " $PART " || continue
-    added "$PART" || { [ "$PART" = extras ] || echo "== $PART was not added here"; continue; }
+    begun "$PART" || { [ "$PART" = extras ] || echo "== $PART was not added here"; continue; }
+    added "$PART" || echo "== $PART stopped half way when it was added: undoing what it did"
     echo "== remove $PART"
     undo
   done

@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 
 PROTO_VERSION = 2
-WINGMAN = ("windrf-c5", "wingman")      # the names Wingman gives in its hello. Later builds say wingman
+WINGMAN = ("wingman", "windrf-c5")      # the names Wingman gives in its hello: 0.5 and older said windrf-c5
 # Names for the fields of the S and H records, in order.
 STATUS = ("uptime", "free", "lowest_free", "lost", "ble", "paused", "band", "antenna", "scan", "guard")
 HELLO = ("sensor", "firmware", "protocol", "idf", "reset", "board")

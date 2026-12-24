@@ -74,9 +74,9 @@ def c5():
                 return Result(FAIL, f"{damaged} of {lines} lines damaged. Check its USB cable and plug")
 
         if not until(lambda ev: ev.kind == "H", 8):
-            return bad_link() or Result(FAIL, "no WindRF firmware answering. Run wingman/flash.sh")
+            return bad_link() or Result(FAIL, "Wingman is not answering. Run bin/windrf-flash wingman MAC")
         if hello[0] not in WINGMAN or int(hello[2]) != PROTO_VERSION:
-            return Result(FAIL, "firmware does not match. Run wingman/flash.sh")
+            return Result(FAIL, "Wingman does not match this WindRF. Run bin/windrf-flash wingman MAC")
         # Cleared last, so nothing heard on another antenna counts.
         for cmd in ("antenna ext", "band 2", "guard off", "clear"):
             s.send(cmd)
