@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 
-from ..core import CONFIG, DeviceError, node, power
+from ..core import CONFIG, IW, DeviceError, node, power
 from ..core.protocol import checksum
 from ..core.sensor import MAC_FILE as SENSOR_FILE, ports
 
@@ -25,7 +25,7 @@ text = node.text
 def country():
     """Where the Pi's own Wi-Fi is set to be, for the channels a companion may use. "01", the whole world, if it is not set."""
     try:
-        out = subprocess.run(["iw", "reg", "get"], capture_output=True, text=True, timeout=5).stdout
+        out = subprocess.run([IW, "reg", "get"], capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.TimeoutExpired):
         return "01"
     m = re.search(r"^country ([A-Z]{2}):", out, re.M)

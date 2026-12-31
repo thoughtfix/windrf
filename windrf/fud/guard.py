@@ -2,11 +2,13 @@
 import re
 import subprocess
 
+from ..core import IW
+
 
 def own_network():
     """(name, channel) of the Wi-Fi the Pi is on, or None."""
     try:
-        out = subprocess.run(["iw", "dev", "wlan0", "link"], capture_output=True, text=True, timeout=5).stdout
+        out = subprocess.run([IW, "dev", "wlan0", "link"], capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.TimeoutExpired):
         return None
     ssid, freq = re.search(r"^\s*SSID: (.*)$", out, re.M), re.search(r"freq: (\d+)", out)

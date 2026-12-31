@@ -259,5 +259,14 @@ class Background(unittest.TestCase):
             self.assertIn(f"`{field}`", doc)
 
 
+class Country(unittest.TestCase):
+    def test_reads_what_iw_says(self):
+        from windrf.backpack import link
+        for out, want in (("global\ncountry US: DFS-FCC\n", "US"), ("global\ncountry 00: DFS-UNSET\n", "01"), ("", "01")):
+            with self.subTest(want), mock.patch.object(link.subprocess, "run", return_value=mock.Mock(stdout=out)) as run:
+                self.assertEqual(want, link.country())
+                self.assertTrue(run.call_args[0][0][0].endswith("iw"))
+
+
 if __name__ == "__main__":
     unittest.main()

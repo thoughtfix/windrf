@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..core.protocol import parse
 from ..core.sensor import Sensor
-from ..core import DeviceError
+from ..core import IW, DeviceError
 from ..core.service import Client
 
 OK, WARN, FAIL, SKIP = "OK", "WARN", "FAIL", "SKIP"
@@ -231,7 +231,7 @@ def gps():
 
 
 def wifi():
-    out = run("iw", "dev", "wlan0", "link")
+    out = run(IW, "dev", "wlan0", "link")
     if out.returncode:
         return Result(FAIL, "no wlan0")
     m = re.search(r"signal: (-?\d+)", out.stdout)

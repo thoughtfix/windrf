@@ -58,6 +58,7 @@ A service's own client can build on this, as `Fud` in `windrf/fud/api.py` does.
 |---|---|
 | `DeviceError` | a problem the user can act on. Commands print its text and exit with 1 |
 | `CONFIG` | `~/.config/windrf`, as a path |
+| `IW` | the `iw` program, also where `/usr/sbin` is not on the search path |
 
 ## The ESP32-C5
 

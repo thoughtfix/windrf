@@ -7,7 +7,7 @@ import subprocess
 import time
 from fnmatch import fnmatchcase
 
-from ..core import CONFIG, DeviceError
+from ..core import CONFIG, IW, DeviceError
 from ..core.service import Client
 from ..fud.detections import Ignore
 from .trips import meters
@@ -24,7 +24,7 @@ def scan():
     found = set()
     for _ in range(SCANS):
         try:
-            r = subprocess.run(["sudo", "-n", "iw", "dev", "wlan0", "scan", "passive"], capture_output=True, text=True, errors="replace", timeout=60)
+            r = subprocess.run(["sudo", "-n", IW, "dev", "wlan0", "scan", "passive"], capture_output=True, text=True, errors="replace", timeout=60)
         except (OSError, subprocess.TimeoutExpired) as e:
             raise DeviceError(f"cannot scan with the Pi's Wi-Fi: {e}") from e
         if r.returncode:
