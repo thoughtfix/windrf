@@ -93,8 +93,22 @@ class Switching(unittest.TestCase):
             self.assertEqual(everything - {"fud"}, lacking())
             (Path(d) / "mac").unlink()                  # a StickS3 and no ESP32-C5
             (Path(d) / "none").write_text("aa:bb\n")
-            self.assertEqual(everything - {"fud", "backpack"}, lacking())
-            self.assertIn("needs an ESP32-C5", parts.no_wardrive())
+            self.assertEqual(everything - {"fud", "backpack", "wardrive"}, lacking())
+            (Path(d) / "none").unlink()
+            self.assertIn("needs an ESP32-C5, or a FUD board", parts.no_wardrive())
+
+    def test_wardrive_asks_first_only_when_it_transmits(self):
+        self.parts.parts["wardrive"] = Part("wardrive", "Wardrive", "", lambda: False, transmits=lambda: self.air)
+        self.air = "the backpack sends probe requests"
+        with self.assertRaisesRegex(DeviceError, "transmits"):
+            self.parts.switch("wardrive", True)
+        self.assertEqual(self.air, self.parts.state()[-1]["transmits"])
+        self.air = False
+        self.parts.switch("wardrive", True).join()
+        self.assertEqual(("", [["windrf-wardrive", "start"]]), (self.parts.state()[-1]["transmits"], self.run.calls))
+
+    def test_a_browser_cannot_make_the_backpack_transmit(self):
+        self.assertNotIn("networks", server.ASK["windrf-backpack"])
 
     def test_unknown(self):
         for name, on in (("../x", True), ("planes", "yes")):

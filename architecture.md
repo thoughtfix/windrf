@@ -30,7 +30,7 @@ What exists in WindRF so far, and how the pieces talk. [README.md](README.md) sa
 | Radio test | [windrf/radio_test](windrf/radio_test/README.md) | works | checks every radio once, then exits |
 | Home | [windrf/home](windrf/home/README.md) | works | the window: a local web server, and a browser showing it |
 | GPS | [windrf/gps](windrf/gps/README.md) | no fix seen yet | position from `gpsd` |
-| Wardrive | [windrf/wardrive](windrf/wardrive/README.md) | not yet driven | joins what the detector hears with the position |
+| Wardrive | [windrf/wardrive](windrf/wardrive/README.md) | not yet driven | joins what the detector, or else the backpack, hears with the position |
 | Planes | [windrf/planes](windrf/planes/README.md) | works | starts `readsb`. tar1090 shows it |
 | SDR | [windrf/sdr](windrf/sdr/README.md) | works | starts OpenWebRX+, which has its own page |
 | Mesh | [windrf/mesh](windrf/mesh/README.md) | works | starts `meshtasticd`, which has its own page |
@@ -41,7 +41,7 @@ What exists in WindRF so far, and how the pieces talk. [README.md](README.md) sa
 | Between | Carried by | Documented in |
 |---|---|---|
 | ESP32-C5 and Pi | USB serial, one checksummed text line per record | [protocol.md](wingman/protocol.md) |
-| Backpack board and Pi | USB serial, one checksummed text line per message | `docs/pc-link.md` in FUD-Firmware |
+| Backpack board and Pi | USB serial, one checksummed text line per message | `docs/pc-link.md` in FUD-Firmware, and `docs/companion.md` for wardriving |
 | A service and its screens, or another part | Unix socket, one JSON object per line | [core API](windrf/core/API.md) for the rules, [fud API](windrf/fud/API.md) for the detector, [backpack API](windrf/backpack/API.md) |
 | The window and everything else | HTTP on this machine, or encrypted on the network if you allow it | [home](windrf/home/README.md) |
 | Parts and the shared code | Python imports | [core API](windrf/core/API.md) |
@@ -78,7 +78,8 @@ socket, then `scan active` on the serial line.
   time to the Pi's own network and spreads the rest
 - **Screens own nothing.** They can come, go or crash without a detection being lost
 - **The backpack board** belongs to `windrf-backpack`. `windrf-fud` asks that service for news once a second, and
-  works the same without it. Only `windrf-fud` switches the USB rail, which powers both boards
+  works the same without it. Only `windrf-fud` switches the USB rail, which powers both boards. `windrf-wardrive` may ask it for
+  networks, which makes the board transmit until 10 seconds after the last request. Only a trip the user started that way does
 - **Live screens may borrow a radio.** Waterfalls, and later motion sensing and toys, are watched, not left
   running, so they may pause detection while open. The screen says so, and detection comes back when it
   closes or crashes. A waterfall pauses only the backpack: the sensor goes on

@@ -62,7 +62,7 @@ Two firmwares, neither tied to a chip:
 | Planes and Listen | yes | | | | yes | |
 | Meshtastic | yes | | | | | |
 | Your position, and where detections were heard | yes | | | | | yes |
-| Wardriving | with a Wingman board | with a GPS | | | | |
+| Wardriving | with a Wingman or FUD board | with a GPS | with a GPS. This transmits | with a GPS. This transmits | | |
 
 Boards and their results combine: with a Wingman board and a FUD board, both feed one list. [FEATURES.md](FEATURES.md)
 has the details.

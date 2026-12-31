@@ -93,6 +93,20 @@ One program can use the board at a time, so check `Client.alive("windrf-fud")` f
 | `checksum(text)` | what protects each line |
 | `PROTO_VERSION` | the protocol version this code speaks. Compare it with the `H` record |
 
+## Quartermaster nodes
+
+`windrf/core/node.py` speaks Quartermaster's node protocol: FUD-Firmware in companion mode, and
+[esp32-c5-companion](https://github.com/pingequalab/esp32-c5-companion). Only the lines: the backpack service does the talking. **A
+node that was started transmits** probe requests, so its user is asked first.
+
+| Name | Does |
+|---|---|
+| `parse(line)` | `(kind, fields by name)`, or None. Kinds: `H` hello, `W` network, `B` Bluetooth device, `S` status, `A` answer to a command, `L` log |
+| `command(name, ...)` | a command as bytes: `HELLO`, `START`, `STOP` and others |
+| `plan(version, country)` | the command for every channel that country allows |
+| `text(hex)` | a name from the air, with what could drive a terminal left out |
+| `PROTOCOL`, `SILENCE_S` | the version spoken here, and how long a node goes on without a host |
+
 ## What is on USB
 
 `windrf/core/boards.py` asks each board what it runs and can do: FUD-Firmware answers `link on`, the sensor `hello`, and each
@@ -107,7 +121,8 @@ ignores the other's. Nothing asked transmits. Boards a running service reads are
 | `use_as_sensor(mac, found)` | makes it the sensor, if `look` found it runs Wingman |
 | `_looked`, `_state`, `_hello_of`, `_usb_ids` | what `look` uses |
 
-Abilities: `wifi`, `wifi5`, `ble`, `cc1101`, `433`, `915`, `nrf24`, `sd`, `ir`, `gps`, `keyboard`, `screen`, `sdr`. Skip any you do
+Abilities: `wifi`, `wifi5`, `ble`, `cc1101`, `433`, `915`, `nrf24`, `sd`, `ir`, `gps`, `keyboard`, `screen`,
+`companion` (it can scan for the computer), `sdr`. Skip any you do
 not know.
 
 ## Raw logs

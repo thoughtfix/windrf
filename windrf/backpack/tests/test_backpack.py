@@ -13,10 +13,13 @@ from windrf.core.protocol import checksum
 
 
 def line(body):
+    if body[0] == "@":
+        return f"@{body[1:]}*{checksum(body[1:]):02X}"
     return f"${body}*{checksum(body):02x}"
 
 
 HELLO = "H,fud,v0.69b,1,StickS3,1,1"
+COMPANION = "H,fud,v0.80b,1,CardputerADV,0,0,wifi+ble+gps+companion"
 STATUS = "S,100,90000,48000,0,all,88,-1"
 FLIPPER = "D,aabbccddeeff,B,HAK,H,-61,1,0," + b"Flipper".hex() + "," + b"Flip\x1b Bob".hex()
 
@@ -35,6 +38,9 @@ class FakeLink:
 
     def send(self, cmd):
         self.sent.append(cmd)
+
+    def tell(self, cmd):
+        self.sent.append(cmd.decode().split("*")[0].split(",")[0])
 
     def read(self):
         if self.rows:
@@ -102,12 +108,12 @@ class Background(unittest.TestCase):
     def begin(self, *links, live=0.15):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        for name, value in (("RETRY_S", 0.01), ("LIVE_S", live)):
+        for name, value in (("RETRY_S", 0.01), ("LIVE_S", live), ("SCAN_S", live)):
             p = mock.patch.object(service, name, value)
             p.start()
             self.addCleanup(p.stop)
         left, self.mac = iter(links), "m"
-        self.service = service.Service(lambda: next(left), str(Path(tmp.name) / "s"), lambda: self.mac)
+        self.service = service.Service(lambda: next(left), str(Path(tmp.name) / "s"), lambda: self.mac, lambda: "US")
         thread = threading.Thread(target=self.service.run)
         thread.start()
 
@@ -169,6 +175,44 @@ class Background(unittest.TestCase):
         fake.rows += [HELLO, STATUS.replace("100", "3")]
         self.until(lambda: fake.sent.count("wf 24") == 2)
 
+    def test_networks_only_while_asked_for(self):
+        fake = FakeLink(COMPANION, STATUS)
+        self.begin(fake, live=0.3)
+        b = self.client()
+        self.until(lambda: b.state()["connected"])
+        self.assertNotIn("#START", fake.sent)                 # nothing transmits because it is there
+        self.assertEqual([], b.networks()["rows"])
+        self.until(lambda: fake.sent[-2:] == ["#PLAN", "#START"])
+        fake.rows += ["@S,1,9,0,0,0,0,0,1,60000,run", "P,1,37.000001,-122.000001,12,4,9,1797000000",
+                      "@W,2,300,AA:BB:CC:00:00:01,-61,36,5180,3,4,4,18," + b"Cafe".hex(), "@B,3,0,AA:BB:CC:00:00:02,1,-70,3,004c,"]
+        wifi, ble = self.until(lambda: len(b.networks()["rows"]) == 2 and b.networks()["rows"])
+        self.assertEqual(("WIFI", "aabbcc000001", 36, "Cafe", 37.000001, 1797000000),
+                         (*(wifi[k] for k in ("kind", "mac", "ch", "name")), wifi["place"]["lat"], wifi["place"]["time"]))
+        self.assertEqual(("BLE", None), (ble["kind"], ble["auth"]))
+        self.assertTrue(b.state()["scanning"])
+        self.assertIn("TRANSMITS", "\n".join(cli.describe(b.state())))
+        self.assertEqual([], b.networks(ble["n"])["rows"])
+        self.until(lambda: fake.sent[-1] == "#STOP")          # nobody asks any more
+        self.assertFalse(b.state()["scanning"])
+
+    def test_a_board_in_use_by_hand_or_too_old(self):
+        fake = FakeLink(COMPANION)
+        self.begin(fake, FakeLink(HELLO), live=2)
+        b = self.client()
+        self.until(lambda: b.state()["connected"])
+        b.networks()
+        fake.rows.append("@A,1,START,err,busy")
+        self.until(lambda: "by hand" in b.networks()["problem"])
+        fake.rows.append(DeviceError("lost the backpack"))
+        self.until(lambda: b.state()["board"].get("board") == "StickS3")
+        with self.assertRaisesRegex(DeviceError, "0.80b"):
+            b.networks()
+
+    def test_a_place_is_only_for_what_was_heard_near_it(self):
+        s = service.Service(None, "x")
+        s.fixes += [(100, {"lat": 1}), (101, {"lat": 2})]
+        self.assertEqual([None, 1, 2, 2, None], [(s.place(t) or {}).get("lat") for t in (90, 100.4, 100.6, 103, 110)])
+
     def test_a_missing_radio_or_band_is_refused(self):
         self.begin(FakeLink(HELLO[:-3] + "0,1"))
         b = self.client()
@@ -202,14 +246,16 @@ class Background(unittest.TestCase):
 
     def test_the_api_is_whole_and_documented(self):
         doc = (Path(__file__).parents[1] / "API.md").read_text()
-        self.begin(FakeLink(HELLO, STATUS, "J,1,126", "G,-70,-99,0", "F,6,2,0,0,7,a,-50", FLIPPER))
+        self.begin(FakeLink(COMPANION, STATUS, "J,1,126", "G,-70,-99,0", "F,6,2,0,0,7,a,-50", FLIPPER, "P,1,37.0,-122.0,12,4,9,",
+                            "@B,3,0,AA:BB:CC:00:00:02,1,-70,3,004c,"))
         b = self.client()
+        nets = self.until(lambda: b.networks()["rows"] and b.networks())
         row = self.until(lambda: b.heard()["rows"])[0]
         s = self.until(lambda: len(b.state()["readings"]) == 3 and b.state())
         for c in COMMANDS:
             self.assertTrue(callable(getattr(Backpack, c, None)), c)
             self.assertIn(f"| `{c}` |", doc)
-        for field in (*s, *s["board"], *s["status"], *s["readings"], *row, "levels", "first_khz", "last_khz"):
+        for field in (*s, *s["board"], *s["status"], *s["readings"], *row, *nets, *nets["rows"][0], *s["gps"], *s["gps"]["fix"], "levels", "first_khz", "last_khz"):
             self.assertIn(f"`{field}`", doc)
 
 

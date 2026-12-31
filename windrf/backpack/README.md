@@ -2,7 +2,11 @@
 
 An M5StickS3 or Cardputer ADV that runs [FUD-Firmware](https://github.com/thoughtfix/FUD-Firmware) with its PC link.
 It works alone in a pocket. On USB it is all `windrf-fud` needs to find things. With an RF pack (CC1101 and nRF24) on it, it adds
-sub-GHz, a check for 2.4 GHz jamming, and waterfalls. WindRF only listens to it, and sends nothing that makes it transmit.
+sub-GHz, a check for 2.4 GHz jamming, and waterfalls. WindRF only listens to it, except during a wardrive.
+
+**Wardriving makes it transmit.** With no ESP32-C5, [wardrive](../wardrive/README.md) puts the board in FUD's companion mode (0.80b or
+later), and asks first. It then sends Wi-Fi probe requests on 2.4 GHz, and on 5 GHz if it has a Scout Cap, until the trip ends. Its
+screen shows a red TX, and `status` says so. Detections and waterfalls go on meanwhile. A GPS on the board, such as the Scout Cap's, says where.
 
     bin/windrf-backpack use             # every board on USB: what it runs and can do, in its own words
     bin/windrf-backpack use ADDRESS     # choose one

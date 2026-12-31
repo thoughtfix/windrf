@@ -41,7 +41,7 @@ If a task needs one of these broken, stop and ask the person, and say which rule
 1. **Transmitting is allowed, and always visible.** Active, red team and white hat features are welcome. A feature
    that transmits is off until the user turns it on, asks first, and says so on screen
    ([recipes/transmit.md](dev/recipes/transmit.md)). FUD-Firmware is a separate project that only listens, by its own
-   rules: change it only through its own repository
+   rules, except in companion mode: change it only through its own repository
 2. **Nothing starts by itself.** No part starts at boot or because another part started. `install.sh` disables what it
    installs
 3. **Any Raspberry Pi.** Never assume the AIO v2 board, a C5 or an SDR. Power pins are touched only when the AIO v2

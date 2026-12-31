@@ -9,10 +9,10 @@ WindRF runs on any Raspberry Pi. Each radio you add opens more of it. Nothing is
 |---|---|
 | **1. Any Raspberry Pi** | The window (`windrf-home`), on the Pi's own screen or from a browser on your network, signed in with a four-word code. Offline maps, downloaded once from USGS. Test for RF devices, which says what is on USB and what each board can do. The radio check (`windrf-radio-test`). Themes, keyboard control, a terminal |
 | **2. An SDR** (RTL-SDR) | Planes: aircraft overhead on the offline map, with tar1090. Listen: tune anything from 24 MHz to 1.7 GHz with OpenWebRX+, here or at your desk, with your SDR++ bookmarks imported. One SDR does one of these at a time, and WindRF offers to switch |
-| **3. A GPS** (through gpsd) | Where you are, on the map. Where each detection was heard, if you turn Places on. Tells a tracker that follows you from one that stays put. Your position for Meshtastic. Wardriving, with an ESP32-C5 |
+| **3. A GPS** (through gpsd) | Where you are, on the map. Where each detection was heard, if you turn Places on. Tells a tracker that follows you from one that stays put. Your position for Meshtastic. Wardriving, with an ESP32-C5 or a FUD-Firmware board |
 | **4. LoRa** (SX1262, as on the AIO v2 board) | Meshtastic, through meshtasticd: chat, and nodes that report a place on our map. Meshtastic's own map uses the offline maps. This part transmits, so it asks first |
 | **5. An ESP32-C5** with Wingman, WindRF's own firmware | Detect: cameras, trackers, drones, hacker gadgets and Wi-Fi attacks, on 2.4 and 5 GHz. Tells AirTags from iPhones. Networks, Bluetooth devices, channels and deauth attacks in detail. Wardriving and WiGLE export, with a GPS |
-| **6. An M5StickS3 or Cardputer ADV** with FUD-Firmware | Detect, with FUD's own verdicts: cameras, trackers, drones, hacker gadgets and deauth alarms on 2.4 GHz. It also works alone in a pocket. It says what it is and what it can do, so WindRF sets itself up |
+| **6. An M5StickS3 or Cardputer ADV** with FUD-Firmware | Detect, with FUD's own verdicts: cameras, trackers, drones, hacker gadgets and deauth alarms on 2.4 GHz. It also works alone in a pocket. It says what it is and what it can do, so WindRF sets itself up. Wardriving, with a GPS on the board or the Pi: this transmits, so it asks first. A Cardputer ADV with a Pingequa Scout Cap adds 5 GHz and its own GPS to that |
 | **7. An RF pack on that board** (CC1101 and nRF24) | 433 and 915 MHz detection, a check for 2.4 GHz jamming, and live 2.4 GHz, 433 MHz and 915 MHz waterfalls |
 
 The two firmwares are not the same, and neither is tied to a chip. FUD-Firmware makes a device of its own, with a
@@ -24,8 +24,8 @@ builds: FUD on an ESP32-S3 (StickS3, Cardputer ADV), Wingman on an ESP32-C5. Wit
 | Cameras, drones, hacker gadgets, trackers, deauth alarms | yes | yes | yes |
 | Tells AirTags from iPhones | no | yes | yes |
 | Networks, Bluetooth devices, channels, attacks in detail | no | yes | yes |
-| Wardriving, with a GPS | no | yes | yes |
-| 5 GHz | no | yes | yes |
+| Wardriving, with a GPS | yes, transmits | yes | yes |
+| 5 GHz | wardriving, with a Scout Cap | yes | yes |
 | Sub-GHz, 2.4 GHz jamming, waterfalls | with an RF pack | no | with an RF pack |
 | Works alone, away from the Pi | yes | no | yes |
 

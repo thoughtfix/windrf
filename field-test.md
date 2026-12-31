@@ -51,6 +51,7 @@ The window
 
 - [ ] Wardrive at speed: networks keep coming. Count after 10 minutes: ____
 - [ ] The track follows the road
+- [ ] The same road with a Scout Cap Cardputer as the backpack and no ESP32-C5: count, and whether 5 GHz networks sit in the right place: ____
 - [ ] Trackers in other cars, at lights, do not count as following (it takes time and distance)
 - [ ] A tracker in your own car does count as following
 

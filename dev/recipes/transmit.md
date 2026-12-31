@@ -13,7 +13,8 @@ Part of the [vibecoder guide](../../vibecoder_guide.md).
 - Say it on screen while it transmits, and in the part's README: what it sends, on which band, and for how long
 - Radios: claim the radio with `uses=` so nothing else holds it at the same time. A radio that another service owns is
   borrowed through that service, never opened beside it
-- Boards: FUD-Firmware is a separate project and only listens, by its own rules. A board that must transmit needs other
+- Boards: FUD-Firmware is a separate project and only listens, by its own rules. The exception is its companion mode, which sends probe
+  requests while a computer asks: wardriving uses it. A board that must transmit needs other
   firmware: `wingman` is WindRF's own and can grow new commands (see [wingman.md](wingman.md)), or
   use firmware of your own. Its protocol document says what each command sends
 - Tests use fakes and never transmit

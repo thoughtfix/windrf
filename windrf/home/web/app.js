@@ -87,10 +87,10 @@ const part = name => home.state?.parts.find(p => p.name === name);
 async function toggle(name) {
   const p = part(name);
   if (!p || p.busy) return;
-  if (!p.on && p.transmits && !await confirmFirst(`${p.title} transmits: it announces ${machine()} to others on the air. Turn it on?`, "Turn on")) return;
+  if (!p.on && p.transmits && !await confirmFirst(`${p.title} transmits: ${p.transmits}. Turn it on?`, "Turn on")) return;
   const other = p.on ? [] : home.state.parts.filter(o => o !== p && o.on && o.uses.some(u => p.uses.includes(u)));
   if (other.length && !await confirmFirst(`${other.map(o => o.title).join(" and ")} ${other.length > 1 ? "have" : "has"} the ${p.uses.join(", ")}. Turn ${other.length > 1 ? "them" : "it"} off, and ${p.title} on?`, `Switch to ${p.title}`)) return;
-  await attempt(() => call("/api/part", { name, on: !p.on, sure: true, replace: other.length > 0 }));
+  await attempt(() => call("/api/part", { name, on: !p.on, sure: !!p.transmits, replace: other.length > 0 }));
   refresh();
 }
 
@@ -176,7 +176,7 @@ function drawStatus() {
     if (f && snoozed()) bits.push(snoozeText());
     const on = s.parts.filter(p => p.on && p.name !== "fud").map(p => p.title.toLowerCase());
     if (on.length) bits.push(on.join(" "));
-    if (part("mesh").on) bits.push("TRANSMITTING");
+    if (s.parts.some(p => p.on && p.transmits)) bits.push("TRANSMITTING");
     if (s.remote.on) bits.push("remote access on");
   }
   const right = s ? [s.battery ? `${s.battery.percent}%${s.battery.charging ? "+" : ""}` : "", new Date(s.time * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })] : [];
@@ -241,7 +241,7 @@ function keepFocus(draw) {
 
 const GOES = { fud: "detect", backpack: "waterfall", gps: "map", wardrive: "map", planes: "planes", sdr: "sdr", mesh: "mesh" };
 const ABLE = { wifi: "Wi-Fi", wifi5: "5 GHz Wi-Fi", ble: "Bluetooth LE", cc1101: "CC1101", 433: "433 MHz", 915: "915 MHz", nrf24: "nRF24",
-  sd: "SD card", ir: "IR", gps: "GPS", keyboard: "keyboard", screen: "screen", sdr: "24 MHz to 1.7 GHz" };
+  sd: "SD card", ir: "IR", gps: "GPS", keyboard: "keyboard", screen: "screen", companion: "networks for this computer", sdr: "24 MHz to 1.7 GHz" };
 const BOARDS = { StickS3: "M5StickS3", CardputerADV: "Cardputer ADV" };
 /** What the last look found on USB, each board in its own words. */
 function boardsFound(found, looking, look, use) {
@@ -636,7 +636,7 @@ function pageHelp(root) {
     h("h1", {}, "Start"),
     dl([["Detect", "needs a board on USB: one running Wingman (an ESP32-C5 today), or a StickS3 or Cardputer ADV with FUD-Firmware 0.70b or later. bin/windrf-flash puts either on a board. Settings, Test for RF devices, assigns it"],
       ["Backpack", "the FUD board. With an RF pack (CC1101, nRF24) it adds 433 MHz, jamming and the waterfalls"],
-      ["GPS", "for Wardrive, your trips, and where detections were heard"],
+      ["GPS", "for Wardrive, your trips, and where detections were heard. A FUD board with its own GPS needs no other for Wardrive"],
       ["SDR", "an RTL-SDR runs Planes or Listen, one at a time"],
       ["LoRa", "an SX1262 runs Mesh, which transmits"]]),
     h("div", { class: "dim" }, "A part whose hardware is missing has no icon. Each part is also a command, bin/windrf-<part>, with status, start and stop. Its README says more."),

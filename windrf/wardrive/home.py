@@ -4,6 +4,7 @@ import os
 import random
 import re
 import subprocess
+import time
 from fnmatch import fnmatchcase
 
 from ..core import CONFIG, DeviceError
@@ -86,7 +87,12 @@ def hide(lat, lon, radius, places, path):
 
 
 def here():
-    fix = Client("windrf-gps").ask("state")["fix"]
+    fix = None
+    if Client.alive("windrf-gps"):
+        fix = Client("windrf-gps").ask("state")["fix"]
+    elif Client.alive("windrf-backpack"):               # its board may have a GPS
+        g = Client("windrf-backpack").ask("state").get("gps")
+        fix = g and time.time() - g["t"] < 5 and g["fix"]
     if not fix or not fix["accuracy"] or fix["accuracy"] > 100:
-        raise DeviceError("no good GPS position yet. Try again when windrf-gps status shows one")
+        raise DeviceError("no good GPS position yet. Try again when windrf-gps status, or windrf-backpack status, shows one")
     return fix["lat"], fix["lon"]

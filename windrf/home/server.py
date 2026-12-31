@@ -30,7 +30,8 @@ PORT, LAN_PORT = 8470, 8471
 TUNNEL_S = 20               # how often a quiet websocket is looked at
 MESH, SDR = 10, 20          # the pages of other programs are this many ports further on
 WEB = Path(__file__).parent / "web"
-ASK = {"windrf-fud": set(FUD), "windrf-backpack": set(BACKPACK), "windrf-gps": {"state"},
+ASK = {"windrf-fud": set(FUD), "windrf-backpack": set(BACKPACK) - {"networks"},          # that one transmits: only a trip asks it
+       "windrf-gps": {"state"},
        "windrf-wardrive": {"state", "trips", "trip", "export", "delete"}}
 BODY_MAX = 1 << 20
 CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; "

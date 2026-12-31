@@ -1,8 +1,14 @@
-"""The background service. Puts what windrf-fud hears together with where windrf-gps says we are."""
+"""The background service. Puts what a radio hears together with where we are.
+
+Two ways. The sensor: windrf-fud hears, and only listens. Or the backpack: a FUD-Firmware board in companion mode,
+which TRANSMITS probe requests. That one is used only when asked for (--backpack). Its own GPS says where, if it has
+one, else windrf-gps.
+"""
 import os
 import signal
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 from ..core import CONFIG, DeviceError
@@ -15,6 +21,7 @@ DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "
 PLACES = CONFIG / "private-places"
 ASK_S, RETRY_S = 1, 3
 STEP_M = 10                 # the track gets a point this often
+PLACE_S = 3                 # a position is good for what was heard this near to it
 WORST_M = 100               # a position less certain than this is not worth logging
 
 
@@ -34,8 +41,30 @@ def private(path=PLACES):
     return out
 
 
+def source(ask=None):
+    """What a trip would use now: "sensor", "backpack", or None. The sensor goes first: it only listens."""
+    ask = ask or Asker()
+    for name, what, good in (("windrf-fud", "sensor", lambda s: s["sensor_on"]),
+                             ("windrf-backpack", "backpack", lambda s: "companion" in s["board"].get("abilities", ()))):
+        try:
+            if good(ask(name)):
+                return what
+        except (DeviceError, KeyError):
+            pass
+    return None
+
+
+def on_air(ask=None):
+    """Whether the trip under way makes a board transmit, or one started now would."""
+    ask = ask or Asker()
+    try:
+        return ask(UNIT)["transmits"]
+    except (DeviceError, KeyError):
+        return source(ask) == "backpack"
+
+
 class Service:
-    def __init__(self, ask=None, trips=None, places=None, path=None, exports=None, skipped=None):
+    def __init__(self, ask=None, trips=None, places=None, path=None, exports=None, skipped=None, backpack=False):
         self.ask = ask or Asker()
         self.trips = trips or Trips(DATA / "wardrive.db")
         self.places = private() if places is None else places
@@ -45,6 +74,7 @@ class Service:
         self.trip, self.problem, self.counts = None, "starting", {"WIFI": 0, "BLE": 0}
         self.at, self.distance = None, 0
         self.scans, self.known, self.ble_at = None, set(), 0
+        self.backpack, self.after, self.fixes = backpack, 0, deque(maxlen=30)
 
     def look(self, fud, gps, now):
         """One round. fud and gps are the states of those services."""
@@ -63,6 +93,35 @@ class Service:
         first, self.scans, self.ble_at = self.scans is None, fud["scans"], max([at for _, at, _, _ in fud["ble"]] + [self.ble_at])
         if first:
             return "listening"                  # what came before has no place
+        return self.log(fix, wifi, ble, now)
+
+    def look_pack(self, pack, gps, now):
+        """One round with the backpack. Each row says when it was heard, and where if the board has a GPS."""
+        if gps and gps["fix"]:
+            self.fixes.append((now, gps["fix"]))
+        rows, last = [r for r in pack["rows"] if r["n"] > self.after and r["t"] >= self.started], self.after
+        self.after = pack["n"]
+        if pack["n"] < last:                    # that service started over
+            return "listening"
+        here = (pack["gps"] or {}).get("fix") if pack["gps"] and now - pack["gps"]["t"] <= PLACE_S else None
+        here = here or (gps and gps["fix"])
+        at = {}                                 # by place, in the order heard
+        for r in sorted(rows, key=lambda r: r["t"]):
+            fix = r["place"] or self.near(r["t"])
+            if fix and r["mac"] not in self.skip_macs and r["name"].strip() not in (self.skip_names if r["kind"] == "WIFI" else ()):
+                at.setdefault((fix["lat"], fix["lon"], fix["time"]), (fix, []))[1].append(r)
+        for fix, heard in at.values():
+            wifi, ble = ([(k, r["mac"], r["name"], r["auth"], r["ch"], r["rssi"]) for r in heard if r["kind"] == k] for k in ("WIFI", "BLE"))
+            self.log(fix, wifi, ble, now, track=False)      # it may be a few seconds old: the track only goes forward
+        return self.log(here, [], [], now) or pack["problem"] or ("" if pack["scanning"] else "the board is starting to scan")
+
+    def near(self, t):
+        """Where windrf-gps said we were at that time, or None."""
+        best = min(self.fixes, key=lambda x: abs(x[0] - t), default=None)
+        return best[1] if best and abs(best[0] - t) <= PLACE_S else None
+
+    def log(self, fix, wifi, ble, now, track=True):
+        """Logs what was heard at fix. Returns why not, or ""."""
         if not fix:
             return "waiting for a GPS position"
         t = fix["time"] or now
@@ -75,7 +134,7 @@ class Service:
             return "in a private place, nothing is logged"
         if self.trip is None:
             self.trip = self.trips.begin(t)
-        step = meters(*self.at, fix["lat"], fix["lon"]) if self.at else None
+        step = 0 if not track else meters(*self.at, fix["lat"], fix["lon"]) if self.at else None
         if step is None or step >= STEP_M:
             self.distance += step or 0
             self.at = fix["lat"], fix["lon"]
@@ -90,6 +149,16 @@ class Service:
         try:
             while not self.stopping.is_set():
                 try:
+                    if self.backpack:
+                        pack = self.ask("windrf-backpack", "networks", after=self.after)
+                        try:
+                            gps = self.ask("windrf-gps")
+                        except DeviceError:
+                            gps = None                      # the board may have its own
+                        with self.lock:
+                            self.problem = self.look_pack(pack, gps, time.time())
+                        self.stopping.wait(ASK_S)
+                        continue
                     fud, gps = self.ask("windrf-fud"), self.ask("windrf-gps")
                     if guarded is None and fud["sensor_on"]:
                         guarded = fud["guard"] == "auto"
@@ -120,7 +189,7 @@ class Service:
             if cmd == "state":
                 return {"api": API, "started": self.started, "connected": True, "logging": self.trip is not None and not self.problem,
                         "problem": self.problem, "trip": self.trip, "wifi": self.counts["WIFI"], "ble": self.counts["BLE"],
-                        "meters": round(self.distance), "at": self.at}
+                        "meters": round(self.distance), "at": self.at, "transmits": self.backpack}
             return answer_trips(self.trips, self.exports, req, self.trip)
 
 
@@ -167,7 +236,7 @@ class Asker:
 def run(args):
     if Client.alive(UNIT):
         raise DeviceError("the service is already running")
-    s = Service()
+    s = Service(backpack=args.backpack)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: s.stopping.set())
     s.run()

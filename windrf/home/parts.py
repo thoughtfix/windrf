@@ -66,7 +66,13 @@ def no_gps():
 
 
 def no_wardrive():
-    return (why := no_sensor()) and f"needs an ESP32-C5: {why}" or no_gps()
+    """A FUD board can do it alone, if it has a GPS. Only its start can tell."""
+    return no_backpack() and ((why := no_sensor()) and f"needs an ESP32-C5, or a FUD board: {why}" or no_gps())
+
+
+def wardrive_on_air():
+    from ..wardrive.service import on_air
+    return on_air() and "without an ESP32-C5, the backpack sends Wi-Fi probe requests on every channel during a trip"
 
 
 def no_sdr():
@@ -87,12 +93,16 @@ def no_mesh():
 
 class Part:
     """name: the command is bin/windrf-<name>, with start and stop. uses: radios only one part can have.
-    lacks: says what is missing here, or ""."""
+    transmits: what it sends, in words, or "". A function when it depends. lacks: says what is missing here, or ""."""
 
     def __init__(self, name, title, what, alive, uses=(), transmits=False, lacks=lambda: ""):
         self.name, self.title, self.what, self.alive = name, title, what, alive
-        self.uses, self.transmits, self.lacks = set(uses), transmits, lacks
+        self.uses, self.sends, self.lacks = set(uses), transmits, lacks
         self.busy, self.problem = "", ""
+
+    @property
+    def transmits(self):
+        return (self.sends() if callable(self.sends) else self.sends) or ""
 
     def command(self, what):
         return [str(BIN / f"windrf-{self.name}"), what]
@@ -108,10 +118,10 @@ def all_parts():
         Part("fud", "Detect", "cameras, trackers, drones, hacker gadgets, Wi-Fi attacks", service_on("windrf-fud"), lacks=no_detect),
         Part("backpack", "Backpack", "a StickS3 or Cardputer with FUD-Firmware. With an RF pack also 433 MHz, jamming and waterfalls", service_on("windrf-backpack"), ["FUD board"], lacks=no_backpack),
         Part("gps", "GPS", "where you are", service_on("windrf-gps"), ["GPS"], lacks=no_gps),
-        Part("wardrive", "Wardrive", "logs networks with their place. Needs Detect and GPS", service_on("windrf-wardrive"), lacks=no_wardrive),
+        Part("wardrive", "Wardrive", "logs networks with their place. Needs a GPS, and Detect or the Backpack", service_on("windrf-wardrive"), transmits=wardrive_on_air, lacks=no_wardrive),
         Part("planes", "Planes", "aircraft overhead, on a map", planes_on, ["SDR"], lacks=no_planes),
         Part("sdr", "Listen", "radio on this screen or at your desk. Tune anything up to 1.7 GHz", sdr_on, ["SDR"], lacks=no_listen),
-        Part("mesh", "Mesh", "Meshtastic chat. Announces your node on the air", mesh_on, ["LoRa"], transmits=True, lacks=no_mesh),
+        Part("mesh", "Mesh", "Meshtastic chat. Announces your node on the air", mesh_on, ["LoRa"], transmits="it announces this machine to others on the air", lacks=no_mesh),
     ]
 
 

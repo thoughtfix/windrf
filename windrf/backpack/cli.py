@@ -39,6 +39,11 @@ def describe(s):
         out.append(f"up {st['uptime'] // 60}m, battery {st['battery']}%, {st['free'] // 1024} KB free, {st['lost']} lines lost")
     if s["waterfall"]:
         out.append("its detection is PAUSED while a waterfall shows")
+    if s.get("scanning"):
+        out.append("scanning for the computer: it TRANSMITS probe requests")
+    if s.get("gps"):
+        g = s["gps"]
+        out.append(f"GPS: a position, good to {g['fix']['accuracy']:.0f} m, {g['sats']} satellites" if g["fix"] else f"GPS: no position yet, {g['sats']} satellites")
     if "busy24" in r:
         out.append(f"2.4 GHz: {r['busy24']['busy']} of {r['busy24']['channels']} channels busy")
     if "sub433" in r:

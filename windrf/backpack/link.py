@@ -1,10 +1,13 @@
-"""The serial link to a board running FUD-Firmware: its PC link, protocol 1.
+"""The serial link to a board running FUD-Firmware: its PC link, protocol 1, and companion mode on the same port.
 
-Adapted from examples/pc-link/fudlink.py in FUD-Firmware. docs/pc-link.md there describes each line.
+Adapted from examples/pc-link/fudlink.py in FUD-Firmware. docs/pc-link.md there describes each line,
+and docs/companion.md the other mode: lines that start with "@", told here as kinds that do.
 """
+import re
+import subprocess
 import time
 
-from ..core import CONFIG, DeviceError, power
+from ..core import CONFIG, DeviceError, node, power
 from ..core.protocol import checksum
 from ..core.sensor import MAC_FILE as SENSOR_FILE, ports
 
@@ -16,13 +19,24 @@ BANDS = ("24", "433", "915")
 MAC_FILE = CONFIG / "backpack-mac"
 
 
-def text(hexed):
-    """Names come from strangers: drop anything that could drive a terminal."""
-    return "".join(c for c in bytes.fromhex(hexed).decode("utf-8", "replace") if c.isprintable())
+text = node.text
+
+
+def country():
+    """Where the Pi's own Wi-Fi is set to be, for the channels a companion may use. "01", the whole world, if it is not set."""
+    try:
+        out = subprocess.run(["iw", "reg", "get"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return "01"
+    m = re.search(r"^country ([A-Z]{2}):", out, re.M)
+    return m[1] if m else "01"
 
 
 def parse(line):
     """(kind, fields by name), or None for the board's ordinary log, a damaged line or an unknown kind."""
+    said = node.parse(line)
+    if said:
+        return "@" + said[0], said[1]
     start, star = line.rfind("$"), line.rfind("*")
     if start < 0 or star < start:
         return None
@@ -46,6 +60,11 @@ def parse(line):
             return kind, {"busy": int(f[0]), "channels": int(f[1])}
         if kind == "G":
             return kind, {"peak": int(f[0]), "floor": int(f[1]), "strong": int(f[2])}
+        if kind == "P":
+            if f[0] != "1":
+                return kind, {"fix": None, "sats": int(f[5] or 0)}
+            return kind, {"sats": int(f[5]), "fix": {"lat": float(f[1]), "lon": float(f[2]), "alt": float(f[3]), "accuracy": float(f[4]),
+                                                     "time": int(f[6]) if f[6] else None}}
         if kind == "W":
             return kind, {"band": f[0], "first_khz": int(f[1]), "last_khz": int(f[2]), "levels": [int(c) for c in f[3]]}
         if kind == "K":
@@ -83,6 +102,7 @@ class Link:
 
     def __init__(self):
         self.ser, self.buf, self.beat, self.heard, self.mac, self.switched = None, b"", 0, 0, None, False
+        self.told = False           # a companion command went out
 
     def __enter__(self):
         import serial
@@ -126,6 +146,8 @@ class Link:
 
     def __exit__(self, *_):
         try:
+            if self.told:
+                self.tell(node.command("STOP"))
             self.send("off")
             self.ser.flush()
         except (DeviceError, OSError):
@@ -135,9 +157,17 @@ class Link:
 
     def send(self, command):
         """on, off, wf 24|433|915|off, radios all|cycle"""
+        self._write(f"link {command}\n".encode())
+
+    def tell(self, line):
+        """A command of companion mode, made by core.node."""
+        self.told = True
+        self._write(line)
+
+    def _write(self, line):
         import serial
         try:
-            self.ser.write(f"link {command}\n".encode())
+            self.ser.write(line)
         except (serial.SerialException, OSError) as e:
             raise DeviceError("lost the backpack") from e
 

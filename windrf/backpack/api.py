@@ -10,6 +10,7 @@ COMMANDS = {        # name: (what it takes, what it does)
     "state": ("", "the board, its radios and the latest readings"),
     "heard": ("after", "what the board detected lately"),
     "waterfall": ("band, after", "rows of a waterfall. Keep asking: it stops by itself"),
+    "networks": ("after", "all networks and Bluetooth devices, with their place. The board TRANSMITS for this. Keep asking"),
 }
 
 
@@ -37,6 +38,10 @@ class Backpack:
 
     def waterfall(self, band, after=0):
         return self.ask("waterfall", band=band, after=after)
+
+    def networks(self, after=0):
+        """The board transmits while this is asked: whoever does has asked the user first."""
+        return self.ask("networks", after=after)
 
     def close(self):
         self.client.close()
