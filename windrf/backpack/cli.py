@@ -4,7 +4,7 @@ import sys
 import time
 
 from .. import __version__
-from ..core import DeviceError
+from ..core import DeviceError, boards
 from ..core.service import Client, socket_path
 from . import service
 from .api import API, COMMANDS, UNIT, Backpack
@@ -18,14 +18,13 @@ def use(args):
         choose(args.mac)
         print("ok" + (", in a few seconds" if Client.alive(UNIT) else ". Now: windrf-backpack start"))
         return 0
-    from ..core import boards
     found = boards.look()
     for b in found:
         print(boards.describe(b))
     if not found:
         print("no boards on USB")
-    elif any(b["runs"] == "FUD-Firmware" and b["role"] != "backpack" for b in found):
-        print("Choose a FUD-Firmware board with: windrf-backpack use ADDRESS")
+    elif sum(b["runs"] == "FUD-Firmware" for b in found) > 1:
+        print("Several run FUD-Firmware. To put another first: windrf-backpack use ADDRESS")
     return 0
 
 
@@ -34,7 +33,7 @@ def describe(s):
     if not s["connected"]:
         return [s["problem"] or "not connected"]
     b, st, r = s["board"], s["status"], s["readings"]
-    out = [f"{b['board']}, FUD {b['firmware']}"]
+    out = [f"{boards.title(b)}, FUD {b['firmware']}"]
     if st:
         out.append(f"up {st['uptime'] // 60}m, battery {st['battery']}%, {st['free'] // 1024} KB free, {st['lost']} lines lost")
     if s["waterfall"]:
@@ -99,7 +98,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="windrf-backpack", description="Reads a StickS3 or Cardputer ADV that runs FUD-Firmware.")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("use", help="choose the board, or list them")
+    s = sub.add_parser("use", help="list the boards on USB, or say which goes first when there are several")
     s.add_argument("mac", nargs="?", metavar="ADDRESS")
     s.set_defaults(run=use)
     sub.add_parser("start", help="read it in the background").set_defaults(run=service.start)

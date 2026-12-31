@@ -65,7 +65,8 @@ missing in words.
 | Groups (`dialout`, `gpio`, `spi`, `i2c`, `plugdev`) and a log out | `./install.sh add base` |
 | `sudo` without a password, for the parts that start system services (mesh, planes, sdr) | said in [INSTALL.md](../INSTALL.md) |
 | `gpsd` read only, and which device it reads (`DEVICES` in `/etc/default/gpsd`) | `./install.sh add gps` sets `-b` and finds a GPS on USB; `add aio` sets `/dev/ttyAMA0`, the AIO v2 GPS. `windrf/gps/back-to-nmea.py` repairs a receiver `gpsd` changed |
-| Which ESP32-C5 is the sensor, which FUD board is the backpack | Test for RF devices in Settings, or `bin/windrf-backpack use`. Kept in `~/.config/windrf/c5-mac` and `backpack-mac` |
+| Which ESP32-C5 is the sensor | `bin/windrf-flash companion` or Test for RF devices in Settings. Kept in `~/.config/windrf/c5-mac` |
+| Which board is the backpack | nothing to do: boards that run FUD-Firmware say so. With several, `bin/windrf-backpack use` says which goes first, kept in `backpack-mac` |
 | Flashing FUD-Firmware | `bin/windrf-flash fud MAC`, which downloads the latest release, picks the build by the board's chip, and asks three times. `windrf/backpack/flash-fud.sh MAC --backup FILE` first |
 | Flashing the ESP32-C5 | `bin/windrf-flash companion MAC`, prebuilt, asking three times. The `build` function in `bin/windrf-flash` lists which firmware is built for which chip |
 | The AIO v2 board's UART, SPI and power pins | `./install.sh add aio`: `/boot/firmware/config.txt`, and `~/.config/windrf/board` saying `aio-v2` |

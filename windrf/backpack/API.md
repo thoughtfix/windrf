@@ -34,6 +34,7 @@ It answers `n`, `scanning` (whether the board is at it), `problem` (why not, or 
 | `api` | this API's version, 1 |
 | `started`, `connected`, `problem` | when the service started, whether it has the board, and why not |
 | `board` | `board` (its kind), `firmware`, `protocol`, whether it has a `cc1101` and an `nrf24`, and `abilities`: what it says it can do, such as `433` or `ir`. Empty for older FUD, and without a board |
+| `mac` | the board's address. Empty without one |
 | `status` | `uptime`, `free` and `lowest_free` memory, `lost` lines, `radios` (`all` or `cycle`), `battery` in %, `waterfall` it is running |
 | `readings` | the latest of each kind, with its time `t`: `busy24` (`busy` of `channels`), `sub433` (`peak`, `floor` in dBm, `strong` samples), `wifi` (`deauths`, `disassocs`, last `channel`) |
 | `waterfall` | the band someone is watching, or null |

@@ -92,9 +92,9 @@ Copy these somewhere safe first. None of them are in this repository, and some s
    board, asks three times (is it the board, may what is on it go, and the end of its MAC typed back), and offers to
    save the whole flash first.
 
-   Then in the window, Settings, Test for RF devices: make the FUD board the backpack. A board flashed with
+   A FUD board needs no more: turn on the Backpack, and it finds it. A board flashed with
    `windrf-flash companion` is the sensor already; one flashed another way, or before a reinstall without your copied
-   `~/.config/windrf/`, needs "Use as sensor" there too.
+   `~/.config/windrf/`, needs "Use as sensor" in the window: Settings, Test for RF devices.
    To build the C5's firmware yourself, or if your sensor still runs Wingman, see [companion](companion/README.md)
 
 5. Put your copies back: `~/.config/windrf/`, `~/.local/share/windrf/`, the maps, and for Meshtastic and OpenWebRX+,

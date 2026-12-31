@@ -21,7 +21,7 @@ Part of the [vibecoder guide](../vibecoder_guide.md). Read it before writing cod
 
 - Plain words and short sentences. Say what something does, not how clever it is
 - Keyboard characters only: no long dashes, curly quotes or other special characters
-- The screen says what to do next when something is missing ("no board chosen. Plug in ... then windrf-backpack use")
+- The screen says what to do next when something is missing ("no FUD board on USB. Plug in ...")
 - Never say that using a radio feature "is legal". Laws differ by place
 
 ## Tests

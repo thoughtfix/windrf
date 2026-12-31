@@ -83,6 +83,23 @@ class Look(unittest.TestCase):
         self.assertEqual(["sdr"], by["RTL-SDR"]["abilities"])
         self.assertEqual(6, len(found))
 
+    def test_the_one_being_read_is_the_backpack(self):
+        ports = {"bb:bb:bb:bb:bb:bb": "/dev/b", "cc:cc:cc:cc:cc:cc": "/dev/c"}
+        fud = {"runs": "FUD-Firmware", "firmware": "v0.80b", "board": "StickS3", "abilities": ["wifi"]}
+        board = {"firmware": "v0.80b", "board": "CardputerADV", "abilities": ["wifi", "scout"]}
+        look = lambda pack: boards.look(services=lambda n: pack if n == "windrf-backpack" else {}, asker=lambda p: dict(fud),
+                                        found=lambda: ports, ids=lambda: [], rail=None)
+        self.assertEqual([None, "backpack"], [b["role"] for b in look({"mac": "cc:cc:cc:cc:cc:cc", "board": board})])
+        self.assertEqual(["backpack", None], [b["role"] for b in look({"mac": "", "board": {}})])
+        del ports["bb:bb:bb:bb:bb:bb"]                          # the chosen one is not here: the other will do
+        self.assertEqual(["backpack"], [b["role"] for b in look({})])
+
+    def test_a_board_says_what_is_on_it(self):
+        for board, can, want in (("StickS3", ["cc1101"], "M5StickS3 with RF pack"), ("CardputerADV", ["scout"], "Cardputer ADV with Scout Cap"),
+                                 ("CardputerADV", [], "Cardputer ADV")):
+            self.assertEqual(want, boards.title({"board": board, "abilities": can}))
+        self.assertEqual("M5StickS3 with RF pack", boards.title({"board": "StickS3", "abilities": [], "nrf24": True}))
+
     def test_only_the_sensor_firmware_makes_a_sensor(self):
         found = [{"mac": "cc:cc:cc:cc:cc:cc", "runs": "FUD-Firmware"}, {"mac": "ee:ee:ee:ee:ee:ee", "runs": boards.COMPANION},
                  {"mac": "bb:bb:bb:bb:bb:bb", "runs": boards.COMPANION}]

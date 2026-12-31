@@ -49,11 +49,9 @@ check() {
   mac=$(echo "$1" | tr a-f A-F) fw=$2 what=$3
   [ -t 0 ] || { echo "windrf-flash asks before writing, so it needs a terminal"; exit 1; }
   [ -e "$(port "$mac")" ] || { echo "no board $mac is connected. bin/windrf-flash lists them"; exit 1; }
-  for svc in windrf-fud:c5-mac windrf-backpack:backpack-mac; do
-    if [ -S "$RUN/${svc%%:*}.sock" ] && grep -qi "$mac" "$CONF/${svc#*:}" 2>/dev/null; then
-      echo "${svc%%:*} is reading this board. Stop it first: bin/${svc%%:*} stop"; exit 1
-    fi
-  done
+  svc=windrf-backpack                    # it reads, or asks, any board that is not the sensor
+  if grep -qi "$mac" "$CONF/c5-mac" 2>/dev/null; then svc=windrf-fud; fi
+  if [ -S "$RUN/$svc.sock" ]; then echo "$svc may be reading this board. Stop it first: bin/$svc stop"; exit 1; fi
   [ -x "$ET" ] || { echo "esptool 5 is missing: ./install.sh add firmware"; exit 1; }
   now=$(runs "$mac")
   info=$("$ET" --port "$(port "$mac")" --after hard-reset flash-id 2>&1) || { echo "the board did not answer esptool. Nothing written"; exit 1; }
@@ -117,7 +115,7 @@ for a in json.load(sys.stdin)['assets']:
     case "$file" in *.factory.bin) how="the whole image: its settings go too" ;; *) how="the app only: its settings stay" ;; esac
     check "$mac" fud "FUD-Firmware $(basename "$file"), $how"
     CHIP=$(echo "$got" | tr A-Z a-z | tr -d -) "$here/windrf/backpack/flash-fud.sh" "$mac" "$file"
-    echo "Done. Make it the backpack: Settings, Test for RF devices, or bin/windrf-backpack use $mac"
+    echo "Done. Turn the Backpack on to read it, or run bin/windrf-backpack start"
     ;;
   *) usage ;;
 esac

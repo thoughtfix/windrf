@@ -241,11 +241,14 @@ function keepFocus(draw) {
 
 const GOES = { fud: "detect", backpack: "waterfall", gps: "map", wardrive: "map", planes: "planes", sdr: "sdr", mesh: "mesh" };
 const ABLE = { wifi: "Wi-Fi", wifi5: "5 GHz Wi-Fi", ble: "Bluetooth LE", cc1101: "CC1101", 433: "433 MHz", 915: "915 MHz", nrf24: "nRF24",
-  sd: "SD card", ir: "IR", gps: "GPS", keyboard: "keyboard", screen: "screen", companion: "networks for this computer", sdr: "24 MHz to 1.7 GHz" };
+  sd: "SD card", ir: "IR", gps: "GPS", keyboard: "keyboard", screen: "screen", companion: "networks for this computer", scout: "Scout Cap (5 GHz Wi-Fi, GPS)", sdr: "24 MHz to 1.7 GHz" };
 const BOARDS = { StickS3: "M5StickS3", CardputerADV: "Cardputer ADV" };
 /** What the last look found on USB, each board in its own words. */
 function boardsFound(found, looking, look, use) {
-  const name = b => (BOARDS[b.board] || b.board || "ESP32 board") + (b.abilities.includes("cc1101") || b.abilities.includes("nrf24") ? " with RF pack" : "");
+  const name = b => {
+    const on = [(b.abilities.includes("cc1101") || b.abilities.includes("nrf24")) && "RF pack", b.abilities.includes("scout") && "Scout Cap"].filter(Boolean);
+    return (BOARDS[b.board] || b.board || "ESP32 board") + (on.length ? ` with ${on.join(" and ")}` : "");
+  };
   return [h("h1", {}, "Radio devices"),
     h("div", { class: "bar" }, h("button", { "data-k": "look", disabled: looking, onclick: look }, looking ? "Testing..." : "Test for RF devices"),
       h("span", { class: "dim" }, found ? `${found.length} found. Each board said itself what it runs and can do` : "Asks each board on USB what it is. Nothing transmits")),
@@ -255,7 +258,7 @@ function boardsFound(found, looking, look, use) {
         h("td", { class: b.problem ? "dim" : "" }, b.problem || (b.runs ? `${b.runs} ${b.firmware}` : "")),
         h("td", { title: b.abilities.map(a => ABLE[a] || a).join(", ") }, b.abilities.map(a => ABLE[a] || a).join(", ")),
         h("td", {}, b.role ? `the ${b.role}${b.by ? `, read by ${b.by}` : ""}`
-          : b.runs === "FUD-Firmware" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "backpack") }, "Use as backpack")
+          : b.runs === "FUD-Firmware" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "backpack") }, "Use this one first")
           : b.runs === "esp32-c5-companion" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "sensor") }, "Use as sensor") : ""))))) : null];
 }
 
@@ -578,7 +581,7 @@ function pageSettings(root) {
   const look = async () => { looking = true; keepFocus(draw); await attempt(async () => found = (await call("/api/boards", {})).boards); looking = false; keepFocus(draw); };
   const use = async (mac, role) => {
     const r = await attempt(() => call("/api/boards/use", { mac, role }));
-    if (r?.boards) { found = r.boards; note(role === "backpack" ? "chosen. Turn the Backpack on to read it" : "chosen. Detect takes it when it next starts"); await refresh(); keepFocus(draw); }
+    if (r?.boards) { found = r.boards; note(role === "backpack" ? "it goes first now, whenever it is plugged in" : "chosen. Detect takes it when it next starts"); await refresh(); keepFocus(draw); }
   };
   const draw = () => {
     const r = home.state.remote, theme = document.documentElement.dataset.theme;

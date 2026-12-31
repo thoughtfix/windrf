@@ -6,10 +6,10 @@ import time
 from collections import deque
 from pathlib import Path
 
-from ..core import DeviceError, node, unit
+from ..core import DeviceError, boards, node, unit
 from ..core.service import Client, serve, socket_path
 from .api import API, COMMANDS, RADIO, UNIT
-from .link import BANDS, PROTOCOL, Link, chosen, country
+from .link import BANDS, PROTOCOL, Link, country, preferred
 
 RETRY_S = 5
 KEEP_S = 60                 # detections stay this long for whoever asks
@@ -23,7 +23,7 @@ READINGS = {"F": "wifi", "J": "busy24", "G": "sub433"}
 
 
 class Service:
-    def __init__(self, open_link=Link, path=None, choice=chosen, where=country):
+    def __init__(self, open_link=Link, path=None, choice=preferred, where=country):
         self.open_link, self.path, self.choice = open_link, path or socket_path(UNIT), choice
         self.where = where
         self.lock, self.stopping, self.started = threading.Lock(), threading.Event(), time.time()
@@ -36,6 +36,7 @@ class Service:
 
     def forget(self):
         self.board, self.status, self.readings = None, {}, {}
+        self.mac = ""
         self.gps, self.fixes = None, deque(maxlen=30)
         self.scanning, self.scan_problem, self.told_at, self.asked_at = False, "", 0, 0
         self.sent = ""              # unknown: the board may still run a waterfall from before a crash
@@ -60,13 +61,15 @@ class Service:
             server.end()
 
     def read(self, link):
+        with self.lock:
+            self.mac = link.mac
         while not self.stopping.is_set():
             msg = link.read()
             with self.lock:
                 if msg:
                     self.take(*msg, time.time())
                 send, lines = self.steer(time.monotonic()), self.steer_companion(time.monotonic())
-                moved = msg and msg[0] == "S" and self.choice() != link.mac
+                moved = msg and msg[0] == "S" and self.choice() not in (None, link.mac, *link.passed)
             if send:
                 link.send(send)
             for line in lines:
@@ -79,7 +82,7 @@ class Service:
             if f["protocol"] != PROTOCOL:
                 raise DeviceError(f"the board speaks link protocol {f['protocol']}, WindRF speaks {PROTOCOL}")
             if not self.board:
-                print(f"connected to FUD {f['firmware']} on {f['board']}", flush=True)
+                print(f"connected to FUD {f['firmware']} on {boards.title(f)}", flush=True)
             self.board, self.error = f, None
         elif kind == "S":
             if self.status and f["uptime"] < self.status["uptime"]:
@@ -157,7 +160,7 @@ class Service:
                 return {"api": API, "commands": COMMANDS}
             if cmd == "state":
                 return {"api": API, "started": self.started, "connected": self.board is not None, "problem": self.error or "",
-                        "board": self.board or {}, "status": self.status, "readings": self.readings, "waterfall": self.want,
+                        "board": self.board or {}, "mac": self.mac, "status": self.status, "readings": self.readings, "waterfall": self.want,
                         "gps": self.gps, "scanning": self.scanning}
             if cmd == "heard":
                 return {"n": self.n, "connected": self.board is not None, "board": (self.board or {}).get("board", ""),
@@ -197,8 +200,6 @@ def run(args):
 
 
 def start(args):
-    if not chosen():
-        raise DeviceError("choose a board first: windrf-backpack use")
     return unit.start_unit(UNIT, "WindRF backpack", [Path(__file__).resolve().parents[2] / "bin/windrf-backpack", "run"],
                            missing="no backpack yet")
 

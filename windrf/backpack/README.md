@@ -9,7 +9,6 @@ later), and asks first. It then sends Wi-Fi probe requests on 2.4 GHz, and on 5 
 screen shows a red TX, and `status` says so. Detections and waterfalls go on meanwhile. A GPS on the board, such as the Scout Cap's, says where.
 
     bin/windrf-backpack use             # every board on USB: what it runs and can do, in its own words
-    bin/windrf-backpack use ADDRESS     # choose one
     bin/windrf-backpack start           # read it in the background
 
 From then on `windrf-fud` shows its detections, next to the ESP32-C5's if there is one, and has its waterfalls in the Menu.
@@ -20,8 +19,12 @@ On its own:
     bin/windrf-backpack waterfall 433   # or 24, 915
     bin/windrf-backpack stop
 
-**Boards look alike.** The sensor, a StickS3 and a Cardputer differ only in their address, so WindRF remembers the
-one you chose and never opens the sensor as a backpack.
+**Any FUD board will do.** Plug one in, and the service asks it what it is: "M5StickS3 with RF pack", or "Cardputer ADV with
+Scout Cap". Swap it for another, and that one is used. A board that runs something else is asked up to three times each time it is plugged in,
+then left alone. The sensor is never asked.
+
+**With several FUD boards at once** it uses one. `bin/windrf-backpack use ADDRESS`, or Test for RF devices in Settings, says which goes
+first whenever it is plugged in.
 
 **A waterfall pauses the board's detection**, not the sensor's. It ends by itself 3 seconds after the last screen that
 showed it closes or crashes. If someone holding the board opens one of its own toys, theirs goes first.

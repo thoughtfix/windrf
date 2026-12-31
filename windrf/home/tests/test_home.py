@@ -92,9 +92,8 @@ class Switching(unittest.TestCase):
             self.usb = {"aa:bb": "/dev/x"}
             self.assertEqual(everything - {"fud"}, lacking())
             (Path(d) / "mac").unlink()                  # a StickS3 and no ESP32-C5
-            (Path(d) / "none").write_text("aa:bb\n")
             self.assertEqual(everything - {"fud", "backpack", "wardrive"}, lacking())
-            (Path(d) / "none").unlink()
+            self.usb = {}
             self.assertIn("needs an ESP32-C5, or a FUD board", parts.no_wardrive())
 
     def test_wardrive_asks_first_only_when_it_transmits(self):

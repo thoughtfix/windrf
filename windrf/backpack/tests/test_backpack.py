@@ -28,7 +28,7 @@ class FakeLink:
     """Plays its lines, then waits. Raises what it finds among them."""
 
     def __init__(self, *rows, mac="m"):
-        self.rows, self.sent, self.mac = list(rows), [], mac
+        self.rows, self.sent, self.mac, self.passed = list(rows), [], mac, set()
 
     def __enter__(self):
         return self
@@ -67,25 +67,65 @@ class Choosing(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.mine, sensor = Path(tmp.name) / "b", Path(tmp.name) / "c5"
+        self.usb = {"aa:00:00:00:00:05": "/c5", "aa:00:00:00:00:01": "/stick"}
+        self.says, self.asked, self.when = {"/stick": "FUD-Firmware"}, [], 1
         sensor.write_text("AA:00:00:00:00:05\n")
         for name, value in (("MAC_FILE", self.mine), ("SENSOR_FILE", sensor),
-                            ("ports", lambda: {"aa:00:00:00:00:05": "/c5", "aa:00:00:00:00:01": "/stick"})):
+                            ("ports", lambda: dict(self.usb)), ("plugged", lambda port: self.when), ("_asked", {})):
             p = mock.patch.object(link, name, value)
             p.start()
             self.addCleanup(p.stop)
+        p = mock.patch.object(link.boards, "ask", self.ask)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def ask(self, port, wait=0):
+        self.asked.append(port)
+        said = self.says.get(port)
+        if isinstance(said, Exception):
+            raise said
+        return said and {"runs": said}
+
+    def test_whatever_fud_board_is_there(self):
+        self.assertEqual("aa:00:00:00:00:01", link.find()[0])               # none was ever chosen
+        self.mine.write_text("aa:00:00:00:00:09\n")                         # the chosen one is at home
+        self.assertEqual("aa:00:00:00:00:01", link.find()[0])
+        self.assertIsNone(link.preferred())
+        self.usb["aa:00:00:00:00:09"], self.says["/cardputer"] = "/cardputer", "FUD-Firmware"
+        self.assertEqual("aa:00:00:00:00:09", link.find()[0])               # it goes first when it is there
+        self.says["/cardputer"] = None                                      # and runs something else now
+        self.assertEqual(("aa:00:00:00:00:01", {"aa:00:00:00:00:09"}), link.find()[::2])
+        self.assertNotIn("/c5", self.asked)
+
+    def test_other_boards_are_left_alone_until_plugged_in_again(self):
+        self.says = {}
+        for _ in range(6):
+            with self.assertRaisesRegex(DeviceError, "says it runs FUD"):
+                link.find()
+        self.assertEqual(link.ASKS, len(self.asked))
+        self.when, self.says = 2, {"/stick": "FUD-Firmware"}
+        self.assertEqual("aa:00:00:00:00:01", link.find()[0])
+
+    def test_a_board_that_was_busy_is_asked_again(self):
+        self.says["/stick"] = DeviceError("in use by another program")
+        for _ in range(5):
+            with self.assertRaisesRegex(DeviceError, "in use"):
+                link.find()
+        self.says["/stick"] = "FUD-Firmware"
+        self.assertEqual("aa:00:00:00:00:01", link.find()[0])
 
     def test_never_the_sensor(self):
         with self.assertRaisesRegex(DeviceError, "sensor"):
             link.choose("aa:00:00:00:00:05")
         self.mine.write_text("aa:00:00:00:00:05")             # changed by hand
-        with self.assertRaisesRegex(DeviceError, "sensor"):
+        del self.usb["aa:00:00:00:00:01"]
+        with self.assertRaisesRegex(DeviceError, "no FUD board"):
             link.Link().__enter__()
+        self.assertEqual([], self.asked)
 
     def test_only_a_board_that_is_there(self):
         with self.assertRaisesRegex(DeviceError, "no such board"):
             link.choose("aa:00:00:00:00:09")
-        with self.assertRaisesRegex(DeviceError, "chosen"):
-            link.Link().__enter__()
         link.choose("AA:00:00:00:00:01")
         self.assertEqual("aa:00:00:00:00:01", link.chosen())
 
@@ -95,11 +135,11 @@ class Choosing(unittest.TestCase):
         with mock.patch.object(link, "ports", lambda: {}), mock.patch.object(link, "APPEAR_S", 0), \
                 mock.patch.object(link.power, "is_on", lambda rail: False), \
                 mock.patch.object(link.power, "switch", lambda rail, on: switched.append(on)):
-            with self.assertRaisesRegex(DeviceError, "not on USB"):
+            with self.assertRaisesRegex(DeviceError, "no FUD board"):
                 link.Link().__enter__()
             self.assertEqual([], switched)
             link.SENSOR_FILE.unlink()
-            with self.assertRaisesRegex(DeviceError, "not on USB"):
+            with self.assertRaisesRegex(DeviceError, "no FUD board"):
                 link.Link().__enter__()
             self.assertEqual([True, False], switched)
 
@@ -237,6 +277,16 @@ class Background(unittest.TestCase):
         self.mac = "other"
         first.rows.append(STATUS)
         self.until(lambda: b.state()["board"].get("board") == "Cardputer")
+
+    def test_a_chosen_board_that_is_no_fud_board_does_not_pull_it_away(self):
+        first = FakeLink(HELLO, STATUS)
+        first.passed = {"other"}
+        self.begin(first)
+        b = self.client()
+        self.mac = "other"
+        first.rows += [STATUS, FLIPPER]
+        self.until(lambda: b.heard()["rows"])
+        self.assertTrue(b.state()["connected"])
 
     def test_another_protocol_is_refused(self):
         self.begin(*[FakeLink(HELLO.replace(",1,StickS3", ",2,StickS3")) for _ in range(500)])

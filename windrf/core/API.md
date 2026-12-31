@@ -120,7 +120,8 @@ node that was started transmits** probe requests, so its user is asked first, un
 | `look(services)` | every board on USB, and RTL-SDRs: `mac`, `port`, `role` (`sensor`, `backpack` or None), `runs`, `firmware`, `board`, `abilities`, `problem`, `by` (the service reading it). Powers the AIO v2 USB rail while looking, if it was off |
 | `ask(port)` | the hello of one board, or None. `DeviceError` if another program holds the port |
 | `hello(line)` | what a hello line says, or None |
-| `describe(board)` | one line of text for a board found. `NAMES` has FUD's board names as people say them |
+| `title(board)` | what a board is, in its own words: "Cardputer ADV with Scout Cap". `NAMES` has the names as people say them |
+| `describe(board)` | one line of text for a board found |
 | `use_as_sensor(mac, found)` | makes it the sensor, if `look` found it runs esp32-c5-companion |
 | `_looked`, `_state`, `_hello_of`, `_usb_ids` | what `look` uses |
 

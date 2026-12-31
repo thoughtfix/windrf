@@ -57,8 +57,12 @@ def no_detect():
 
 
 def no_backpack():
-    from ..backpack.link import MAC_FILE
-    return on_usb(MAC_FILE, "the FUD board", "no board chosen. Plug in a StickS3 or Cardputer ADV with FUD-Firmware, then Test for RF devices in Settings, or windrf-backpack use")
+    """Any board but the sensor may be one. It says so itself once the Backpack is on."""
+    try:
+        sensor = SENSOR.read_text().strip().lower()
+    except OSError:
+        sensor = None
+    return "" if set(ports()) - {sensor} or power.is_on("USB") is False else "no FUD board on USB. Plug in a StickS3 or Cardputer ADV with FUD-Firmware"
 
 
 def no_gps():

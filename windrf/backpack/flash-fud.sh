@@ -12,8 +12,8 @@ MAC=$(echo "$1" | tr a-f A-F)
 PORT=/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_$MAC-if00
 [ -e "$PORT" ] || { echo "no board $MAC is connected"; exit 1; }
 SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/windrf-backpack.sock"
-if [ -S "$SOCK" ] && grep -qi "$MAC" "$HOME/.config/windrf/backpack-mac" 2>/dev/null; then
-  echo "windrf-backpack is reading this board. Run bin/windrf-backpack stop first"; exit 1
+if [ -S "$SOCK" ] && ! grep -qi "$MAC" "${XDG_CONFIG_HOME:-$HOME/.config}/windrf/c5-mac" 2>/dev/null; then
+  echo "windrf-backpack may be reading this board. Run bin/windrf-backpack stop first"; exit 1
 fi
 ET="${ESPTOOL:-$(command -v esptool || echo "$HOME/.local/bin/esptool")}"
 low=$(echo "$MAC" | tr A-F a-f)

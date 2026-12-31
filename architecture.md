@@ -100,7 +100,7 @@ socket, then `#RAW` and what follows from it on the serial line.
 | `$XDG_RUNTIME_DIR/windrf-fud.sock` | the service's socket |
 | `~/.config/systemd/user/windrf-fud.service` | how the service starts, written by `windrf-fud start` |
 | `~/.config/windrf/c5-mac` | which ESP32-C5 to use |
-| `~/.config/windrf/backpack-mac` | which board is the backpack |
+| `~/.config/windrf/backpack-mac` | which FUD board goes first when there are several |
 | `~/.config/windrf/ignore.txt` | devices to ignore |
 | `~/.config/windrf/private-places` | where wardriving logs nothing, and Detect keeps no places |
 | `~/.config/windrf/wardrive-skip` | networks wardriving never logs |

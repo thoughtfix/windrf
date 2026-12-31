@@ -123,10 +123,11 @@ def _looked(services, asker, found, ids):
         from .service import Client
         services = lambda name: Client(name).ask("state")
     from ..backpack.link import MAC_FILE as BACKPACK_FILE, saved
-    sensor, backpack = saved(SENSOR_FILE), saved(BACKPACK_FILE)
+    sensor, first, pack = saved(SENSOR_FILE), saved(BACKPACK_FILE), _state(services, "windrf-backpack") or {}
+    reading = pack.get("mac") if pack.get("board") else None
     out = []
     for mac, port in sorted(found().items()):
-        b = {"mac": mac, "port": port, "role": "sensor" if mac == sensor else "backpack" if mac == backpack else None,
+        b = {"mac": mac, "port": port, "role": "sensor" if mac == sensor else "backpack" if mac == reading else None,
              "runs": None, "firmware": "", "board": "", "abilities": [], "problem": "", "by": ""}
         try:
             if b["role"] == "sensor":
@@ -137,11 +138,9 @@ def _looked(services, asker, found, ids):
                     out.append(b)
                     continue
             if b["role"] == "backpack":
-                s = _state(services, "windrf-backpack")
-                if s and s.get("board"):
-                    b.update(_hello_of(s["board"]), by="windrf-backpack")
-                    out.append(b)
-                    continue
+                b.update(_hello_of(pack["board"]), by="windrf-backpack")
+                out.append(b)
+                continue
             said = asker(port)
             if said:
                 b.update(said)
@@ -150,6 +149,10 @@ def _looked(services, asker, found, ids):
         except DeviceError as e:
             b["problem"] = str(e)
         out.append(b)
+    if not reading:                           # the one windrf-backpack would take
+        fuds = [b for b in out if b["runs"] == "FUD-Firmware" and not b["role"]]
+        for b in sorted(fuds, key=lambda b: b["mac"] != first)[:1]:
+            b["role"] = "backpack"
     sdrs = [{"mac": "", "port": "", "role": None, "runs": None, "firmware": "", "board": SDRS[i], "abilities": ["sdr"],
              "problem": "", "by": ""} for i in ids() if i in SDRS]
     return out + sdrs
@@ -167,11 +170,16 @@ def use_as_sensor(mac, found):
     SENSOR_FILE.write_text(mac + "\n")
 
 
+def title(b):
+    """What a board is, as it said itself: "Cardputer ADV with Scout Cap"."""
+    can = set(b.get("abilities") or []) | {a for a in ("cc1101", "nrf24") if b.get(a)}      # old FUD says it apart
+    on = (["RF pack"] if {"cc1101", "nrf24"} & can else []) + (["Scout Cap"] if "scout" in can else [])
+    return (NAMES.get(b["board"], b["board"]) or "ESP32 board") + (" with " + " and ".join(on) if on else "")
+
+
 def describe(b):
     """One line of text for a board found."""
-    what = NAMES.get(b["board"], b["board"]) or "ESP32 board"
-    if {"cc1101", "nrf24"} & set(b["abilities"]):
-        what += " with RF pack"
+    what = title(b)
     said = b["problem"] or f"{b['runs']} {b['firmware']}: {', '.join(b['abilities'])}"
     role = f", the {b['role']}" + (f" (read by {b['by']})" if b["by"] else "") if b["role"] else ""
     return f"{b['mac'] or '-':17}  {what}{role}. {said}"
