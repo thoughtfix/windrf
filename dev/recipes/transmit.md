@@ -15,8 +15,7 @@ Part of the [vibecoder guide](../../vibecoder_guide.md).
   borrowed through that service, never opened beside it
 - Boards: FUD-Firmware is a separate project and only listens, by its own rules. The exception is its companion mode, which sends probe
   requests while a computer asks: wardriving uses it. A board that must transmit needs other
-  firmware: `wingman` is WindRF's own and can grow new commands (see [wingman.md](wingman.md)), or
-  use firmware of your own. Its protocol document says what each command sends
+  firmware of your own: esp32-c5-companion is a sensor and stays one. Its protocol document says what each command sends
 - Tests use fakes and never transmit
 - Laws on transmitting differ by place. Docs and screens say so, and never call a feature legal
 - Docs: the part's README, FEATURES.md, the protocol document if a board gained a command, and

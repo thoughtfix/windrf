@@ -89,7 +89,10 @@ Done: the link, `windrf-fud` with nothing else, its detections next to the senso
 - [ ] Let it guard a 2.4 GHz channel, with its Wi-Fi or its nRF24, so the ESP32-C5 can sweep or cover 5 GHz. Needs a new command in FUD-Firmware
 - [ ] With a C5 or S3 sensor connected, take only 433 MHz and jamming from the backpack. Use its Wi-Fi and Bluetooth
   when there is no other sensor
-- [ ] Wingman for the ESP32-S3: the same without 5 GHz. Needs its own long run. Then other ESP32 boards
+- [ ] esp32-c5-companion on the uConsole's XIAO ESP32-C5: `windrf-radio-test c5`, `windrf-fud test`, and a long run. Then compare
+  how many disconnect frames it hears with what Wingman heard
+- [ ] The change in `companion/raw-observations.patch` offered to esp32-c5-companion. Once a release has it, flash releases and drop
+  `companion/prebuilt/`
 - [ ] Network and Bluetooth device lists over the PC link, so Networks, Bluetooth and wardriving work with only a FUD board. A change in FUD-Firmware
 - [ ] A 915 MHz reading over the PC link, as 433 MHz has. Today 915 MHz is only a waterfall
 - [ ] Tune the CC1101 over the PC link (about 300 to 928 MHz, not only 433 and 915)
@@ -146,7 +149,7 @@ Done: [windrf-home](windrf/home/README.md), here and from another computer.
 - [ ] Try `install.sh` on a fresh Raspberry Pi OS, both setups, then `remove` everything and check nothing is left.
       Done on a fresh Pi 5 for basic, planes and sdr: nothing left. Still to do: uconsole on a fresh uConsole, and mesh
 - [ ] The installer looks at the hardware first and proposes only the parts it can use, for the user to confirm
-- [ ] Detect, and the sensor, pick the board by themselves when only one FUD or Wingman board is on USB
+- [ ] Detect, and the sensor, pick the board by themselves when only one FUD board or ESP32-C5 is on USB
 
 ## The Pi's own radios, as a choice
 

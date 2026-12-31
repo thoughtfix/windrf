@@ -11,6 +11,11 @@ def line(body):
     return f"${body}*{checksum(body):02x}"
 
 
+def node_hello(board):
+    body = f"H,1,aabbcc000003,0.4.1,1.0,4,0,{board},wifi24+wifi5+compat+ble+obsclock1,US,0,idle"
+    return f"@{body}*{checksum(body):02X}"
+
+
 class Hello(unittest.TestCase):
     def test_fud_with_its_abilities(self):
         b = boards.hello(line("H,fud,v0.69b,1,StickS3,1,1,wifi+ble+cc1101+433+915+nrf24+ir+screen"))
@@ -22,12 +27,11 @@ class Hello(unittest.TestCase):
         self.assertEqual(["wifi", "ble", "nrf24"], b["abilities"])
 
     def test_the_sensor(self):
-        b = boards.hello(line("H,windrf-c5,0.5,2,v5.5,power,xiao"))
-        self.assertEqual(("Wingman", "XIAO ESP32-C5"), (b["runs"], b["board"]))
+        b = boards.hello(node_hello("c5"))
+        self.assertEqual((boards.COMPANION, "c5", "0.4.1", ["wifi", "wifi5", "ble"]), (b["runs"], b["board"], b["firmware"], b["abilities"]))
 
-    def test_the_sensor_by_its_new_name(self):
-        b = boards.hello(line("H,wingman,0.6,2,v5.5,power,xiao"))
-        self.assertEqual(("Wingman", "XIAO ESP32-C5", "0.6"), (b["runs"], b["board"], b["firmware"]))
+    def test_a_fud_boards_node_hello_is_left_for_its_own(self):
+        self.assertIsNone(boards.hello(node_hello("fud-s3")))
 
     def test_anything_else(self):
         for text in ("ordinary log", "$H,fud,v1,1,StickS3,1,1*00", line("D,aabb,B,HAK,H,-61,1,0,41,42"), line("H,other,1,2,3,4,5")):
@@ -55,7 +59,7 @@ class Look(unittest.TestCase):
 
         def services(name):
             if name == "windrf-fud":
-                return {"sensor_on": True, "sensor": {"firmware": "0.5", "board": "xiao"}}
+                return {"sensor_on": True, "sensor": {"firmware": "0.4.1", "board": "c5"}}
             raise DeviceError("windrf-backpack is not running")
 
         def asker(port):
@@ -70,7 +74,7 @@ class Look(unittest.TestCase):
 
         found = boards.look(services=services, asker=asker, found=lambda: ports, ids=lambda: ["0bda:2838", "1d50:615e"], rail=None)
         by = {b["mac"] or b["board"]: b for b in found}
-        self.assertEqual(("sensor", "windrf-fud", "XIAO ESP32-C5"), (by["aa:aa:aa:aa:aa:aa"]["role"], by["aa:aa:aa:aa:aa:aa"]["by"], by["aa:aa:aa:aa:aa:aa"]["board"]))
+        self.assertEqual(("sensor", "windrf-fud", "c5"), (by["aa:aa:aa:aa:aa:aa"]["role"], by["aa:aa:aa:aa:aa:aa"]["by"], by["aa:aa:aa:aa:aa:aa"]["board"]))
         self.assertNotIn("/dev/a", asked)                       # the running service answered for it
         self.assertEqual(("backpack", "StickS3"), (by["bb:bb:bb:bb:bb:bb"]["role"], by["bb:bb:bb:bb:bb:bb"]["board"]))
         self.assertIsNone(by["cc:cc:cc:cc:cc:cc"]["role"])
@@ -80,8 +84,8 @@ class Look(unittest.TestCase):
         self.assertEqual(6, len(found))
 
     def test_only_the_sensor_firmware_makes_a_sensor(self):
-        found = [{"mac": "cc:cc:cc:cc:cc:cc", "runs": "FUD-Firmware"}, {"mac": "ee:ee:ee:ee:ee:ee", "runs": "Wingman"},
-                 {"mac": "bb:bb:bb:bb:bb:bb", "runs": "Wingman"}]
+        found = [{"mac": "cc:cc:cc:cc:cc:cc", "runs": "FUD-Firmware"}, {"mac": "ee:ee:ee:ee:ee:ee", "runs": boards.COMPANION},
+                 {"mac": "bb:bb:bb:bb:bb:bb", "runs": boards.COMPANION}]
         with self.assertRaisesRegex(DeviceError, "only a board"):
             boards.use_as_sensor("cc:cc:cc:cc:cc:cc", found)
         with self.assertRaisesRegex(DeviceError, "is the backpack"):
@@ -140,7 +144,7 @@ class Asking(unittest.TestCase):
 
             def read(self, n):
                 clock[0] += 0.1
-                return (line("H,windrf-c5,0.5,2,v5.5,power,xiao") + "\n").encode() if written.count(boards.ASK) == 2 else b""
+                return (node_hello("c5") + "\n").encode() if written.count(boards.ASK) == 2 else b""
 
             def close(self):
                 pass
@@ -148,5 +152,5 @@ class Asking(unittest.TestCase):
         fake = mock.Mock(Serial=Port, SerialException=OSError)
         with mock.patch("windrf.core.boards.time.monotonic", lambda: clock[0]):
             b = boards.ask("/dev/x", serial=fake)
-        self.assertEqual("Wingman", b["runs"])
+        self.assertEqual(boards.COMPANION, b["runs"])
         self.assertEqual(2, written.count(boards.ASK))

@@ -55,7 +55,7 @@ class Once(FakeSensor):
 
 class Background(unittest.TestCase):
     FLIPPER = "B,010203040506,0,-40,1,0," + ad((0x03, b"\x81\x30"), (0x09, b"Flipper Bob")).hex()
-    ROWS = ["H,windrf-c5,0.5,2,v5", FLIPPER, "A,0a0b0c0d0e0f,6,-50,3,0,486f6d65", "N,000000000000,0,0,1,0,",
+    ROWS = ["H,companion,0.4.1,2,,,c5", FLIPPER, "A,0a0b0c0d0e0f,6,-50,3,0,486f6d65", "N,000000000000,0,0,1,0,",
             "C,6,300,30,0,0"]
 
     def setUp(self):
@@ -323,7 +323,7 @@ class Background(unittest.TestCase):
         import argparse
         from windrf.core.unit import write_unit
         from windrf.fud.service import command
-        args = argparse.Namespace(band="all", antenna="ext", keep_days=30, active=False, no_guard=True, keep_power=False,
+        args = argparse.Namespace(band="all", keep_days=30, active=False, no_guard=True, keep_power=False,
                                   port=None, record="/tmp/100% mine.wrf")
         unit, extra = self.dir / "u/windrf-fud.service", self.dir / "r/windrf-fud.service.d/once.conf"
         once = ["--record", args.record]

@@ -24,7 +24,7 @@ The theme is Amber unless you choose another in Settings.
 | Planes | tar1090, with the offline map, and whether the receiver hears anything. Aircraft list shows the rest of tar1090 |
 | Listen | the SDR, by OpenWebRX+: tune, hear and see the radio. Sound plays where the browser is |
 | Mesh | Meshtastic's own page, with the offline map. It connects to the uConsole's node by itself |
-| Settings | themes. Test for RF devices, which asks every board on USB what it runs and can do, and makes a FUD board the backpack or a Wingman board the sensor. Which alarms ring, and snoozing them. Listen's sample rate. Remote access |
+| Settings | themes. Test for RF devices, which asks every board on USB what it runs and can do, and makes a FUD board the backpack or an ESP32-C5 the sensor. Which alarms ring, and snoozing them. Listen's sample rate. Remote access |
 | Help | what each part needs, what Detect's labels mean, and the keys. `?` opens it |
 
 | | |

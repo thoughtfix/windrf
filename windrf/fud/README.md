@@ -2,10 +2,10 @@
 
 Looks for the same things as [FUD](https://github.com/thoughtfix/FUD-Firmware): cameras, trackers,
 drones, hacker gadgets and Wi-Fi attacks. It listens with a
-[StickS3 or Cardputer that runs FUD-Firmware](../backpack/README.md), with an [ESP32-C5](../../wingman/README.md), or
+[StickS3 or Cardputer that runs FUD-Firmware](../backpack/README.md), with an [ESP32-C5](../../companion/README.md), or
 with both. One is enough, and more makes it better:
 
-| | FUD-Firmware board (StickS3) | Wingman board (ESP32-C5) | Both |
+| | FUD-Firmware board (StickS3) | ESP32-C5 | Both |
 |---|---|---|---|
 | Cameras, drones, hacker gadgets, trackers, deauth alarms | yes | yes | yes |
 | Tells AirTags from iPhones | no | yes | yes |
@@ -38,8 +38,7 @@ More for `watch`, when the service is not running:
     bin/windrf-fud watch --plain        # one line per detection
     bin/windrf-fud watch --private      # hide names, for screenshots
     bin/windrf-fud watch --band all     # 2.4 and 5 GHz. The default is 2.4 only for now
-    bin/windrf-fud watch --active       # also ask devices for their names. Works with start too
-    bin/windrf-fud watch --antenna int  # onboard antenna instead of the IPEX connector
+    bin/windrf-fud watch --active       # also send Wi-Fi probe requests. Works with start too
 
 The live screen is laid out like FUD-Boy: Zuse and the counts on Home, then lists, details, and
 Find, which follows one Bluetooth device by signal strength. It is made for the uConsole: small and
@@ -69,18 +68,19 @@ the address Pwnagotchis announce themselves from. Each burst becomes one entry: 
 which channel and network, who it was aimed at, and whether a Pwnagotchi was near. Sender addresses are
 easy to fake. WindRF only listens for these, it never sends them.
 
-**Guarding.** One radio cannot hear every channel at once. When the Pi is on Wi-Fi, the ESP32-C5
-spends two thirds of its time on your own network's channel and takes short looks at the rest. If that
+**Guarding.** One radio cannot hear every channel at once. The ESP32-C5 scans for networks, hears Bluetooth, and
+listens for attacks on one channel after another, about a third of the time. When the Pi is on Wi-Fi, every other look
+is at your own network's channel. If that
 channel is on a band it is not using, it guards the same network's other channel if it has one.
 `--no-guard`, or Guard in the Menu, gives every channel the same time.
 
-**Active scans** send Bluetooth scan requests and Wi-Fi probe requests from random addresses. Some
-devices only give their name when asked. Others can notice that someone is asking. Off by default.
+**Active scans** send Wi-Fi probe requests, which finds networks sooner. Others can notice that someone is asking. Off by
+default. Bluetooth only listens: a device that gives its name only when asked is known by it once somebody else asks.
 
-**The self-test** makes the Pi's Bluetooth imitate 13 devices, one at a time, and checks that the
+**The self-test** makes the Pi's Bluetooth imitate 10 devices, one at a time, and checks that the
 ESP32-C5 catches each. The signals hold no real tracker identity or drone position. They are sent
-from the Pi's own Bluetooth address, and other detectors nearby may react. `test --passive` leaves
-out the three that are known only by name. It needs `python3-dbus` and `python3-gi`.
+from the Pi's own Bluetooth address, and other detectors nearby may react. Three more
+are known only by name, which listening alone seldom hears: `test skimmer` tries one. It needs `python3-dbus` and `python3-gi`.
 
 WindRF powers the USB port if it is off, and turns it back off after.
 

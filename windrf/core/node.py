@@ -28,7 +28,7 @@ def text(hexed):
 
 def parse(line):
     """(kind, fields by name), or None for anything else, or a damaged line. A network with clock times (an O line) comes
-    as a W."""
+    as a W. What #RAW asks for comes as Rb, Rm and Rc: an advert, a piece of a frame, and one visit's counts."""
     m = LINE.search(line)
     if not m or checksum(m[1]) != int(m[2], 16):
         return None
@@ -40,11 +40,19 @@ def parse(line):
         if kind == "H":
             return kind, {"protocol": int(f[0]), "id": f[1], "firmware": f[2], "board": f[6], "abilities": f[7].split("+"), "state": f[10]}
         if kind == "W":
-            return kind, {"age": int(f[1]) / 1000, "mac": mac(f[2]), "rssi": int(f[3]), "ch": int(f[4]), "auth": int(f[6]), "name": text(f[10])}
+            return kind, {"age": int(f[1]) / 1000, "mac": mac(f[2]), "rssi": int(f[3]), "ch": int(f[4]), "auth": int(f[6]), "name": text(f[10]), "ssid": bytes.fromhex(f[10])}
         if kind == "B":
-            return kind, {"age": int(f[1]) / 1000, "mac": mac(f[2]), "rssi": int(f[4]), "maker": f[6], "name": text(f[7])}
+            return kind, {"age": int(f[1]) / 1000, "mac": mac(f[2]), "type": int(f[3]), "rssi": int(f[4]), "flags": int(f[5], 16), "maker": f[6],
+                          "name": text(f[7]), "raw": bytes.fromhex(f[7])}
         if kind == "S":
-            return kind, {"sweeps": int(f[2]), "sweep_ms": int(f[3]), "dropped": int(f[6]), "state": f[9]}
+            return kind, {"uptime_ms": int(f[1]), "sweeps": int(f[2]), "sweep_ms": int(f[3]), "dropped": int(f[6]), "heap": int(f[8]), "state": f[9]}
+        if kind == "R" and f[2] == "b":
+            return "Rb", {"age": int(f[1]) / 1000, "mac": mac(f[3]), "type": int(f[4]), "rssi": int(f[5]), "flags": int(f[6], 16), "data": bytes.fromhex(f[7])}
+        if kind == "R" and f[2] == "m":
+            return "Rm", {"age": int(f[1]) / 1000, "ch": int(f[3]), "rssi": int(f[4]), "frame": int(f[5]), "size": int(f[6]), "offset": int(f[7]),
+                          "data": bytes.fromhex(f[8])}
+        if kind == "R" and f[2] == "c":
+            return "Rc", dict(zip(("ch", "ms", "frames", "deauths", "disassocs", "lost"), (int(v) for v in f[3:9]), strict=True))
         if kind == "A":
             return kind, {"command": f[1], "ok": f[2] == "ok", "detail": f[3] if len(f) > 3 else ""}
         if kind == "L":

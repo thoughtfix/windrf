@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..core.protocol import PROTO_VERSION, WINGMAN, parse
+from ..core.protocol import parse
 from ..core.recorder import Recorder
 from ..core.sensor import MAC_FILE, Sensor
 from ..core import CONFIG, DeviceError, unit
@@ -120,12 +120,10 @@ class Service:
                 if self.recorder and ev:
                     self.recorder.write(t, line.strip())
             if ev is None:
-                if time.monotonic() - heard > 20:       # it reports status every 5 s
+                if time.monotonic() - heard > 20:       # it reports status every 2 s
                     raise DeviceError("nothing from the sensor for 20 s")
                 continue
             heard = time.monotonic()
-            if ev.kind == "H" and (ev.fields[0] not in WINGMAN or int(ev.fields[2]) != PROTO_VERSION):
-                raise DeviceError("Wingman on the sensor does not match. Run bin/windrf-flash wingman MAC")
             with self.lock:
                 if not self.sensor_on:
                     self.sensor_on, self.engine.errors = True, []
@@ -300,13 +298,13 @@ class Service:
 
 def radio_setup(args):
     """The commands that put the sensor in the state these options ask for."""
-    return f"antenna {args.antenna}", f"band {args.band}", "scan active" if args.active else "scan passive"
+    return f"band {args.band}", "scan active" if args.active else "scan passive"
 
 
 def run(args):
     if Client.alive(UNIT):
         raise DeviceError("the service is already running")
-    s = Service(lambda: Sensor(args.port, args.keep_power, backlog=True) if args.port or MAC_FILE.exists() else None, radio_setup(args),
+    s = Service(lambda: Sensor(args.port, args.keep_power) if args.port or MAC_FILE.exists() else None, radio_setup(args),
                 keep_days=args.keep_days, guard=Guard(not args.no_guard), record=args.record)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: s.stopping.set())
@@ -318,7 +316,7 @@ def run(args):
 
 def command(args):
     exe = Path(__file__).resolve().parents[2] / "bin/windrf-fud"
-    cmd = [exe, "run", "--band", args.band, "--antenna", args.antenna, "--keep-days", args.keep_days]
+    cmd = [exe, "run", "--band", args.band, "--keep-days", args.keep_days]
     cmd += ["--active"] * args.active + ["--no-guard"] * args.no_guard + ["--keep-power"] * args.keep_power
     return cmd + (["--port", args.port] if args.port else [])
 

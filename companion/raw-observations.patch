@@ -1,0 +1,880 @@
+diff --git a/docs/QM_RAW_OBSERVATIONS.md b/docs/QM_RAW_OBSERVATIONS.md
+new file mode 100644
+index 0000000..f47d162
+--- /dev/null
++++ b/docs/QM_RAW_OBSERVATIONS.md
+@@ -0,0 +1,72 @@
++# Quartermaster raw observations
++
++`RAW` lets a host ask for three things the ordinary records leave out: whole BLE
++advertisements, the Wi-Fi management frames that show an attack or a drone, and
++frame counts per channel. It can also make the scan listen only. A host can then recognize devices with its own rules,
++while the companion stays a plain sensor.
++
++It is off until asked for. A host that never sends `#RAW` gets exactly the
++records, HELLO fields and scan timing it got before. The companion never
++transmits because of `RAW`.
++
++## Command
++
++```text
++#RAW,<mask>[,<visits>[,<watch channel>]]
++@A,<seq>,RAW,ok,1:<mask>:<visits>:<watch channel>
++```
++
++| Field | Values |
++| --- | --- |
++| mask | sum of 1 (advertisements), 2 (management frames and counts) and 4 (listen only: every channel is scanned passively, without probe requests); 0 turns all off |
++| visits | listening visits after each Wi-Fi slice, 1 to 16; 1 if left out |
++| watch channel | a channel that gets every other visit; 0, the default, for none |
++
++Send it after `#HELLO` and before `#START`, or at any time while running.
++`#STOP`, the 30 s host timeout and the end of the session turn it off.
++`#PLAN` and `#START` keep it. Advertisements also need BLE on in the PLAN, and
++visits need at least one Wi-Fi channel.
++
++| Reply | Meaning |
++| --- | --- |
++| `RAW,err,args` | a value is missing, malformed or out of range |
++| `RAW,err,hub` | the companion is a hub and does not scan |
++| `RAW,err,unknown` | firmware without this command |
++
++Like `CHANMASK`, `RAW` is only recognized in an active Quartermaster session on
++its own port, so it cannot take a session from another protocol. There is no
++capability name for it: send the command and read the reply.
++
++## Records
++
++All are `@R` lines with the usual checksum and `seq`. `age ms` is how long before
++the line was written the frame was heard.
++
++```text
++@R,<seq>,<age ms>,b,<address>,<address type>,<rssi>,<flags>,<advertising data>
++@R,<seq>,<age ms>,m,<channel>,<rssi>,<frame id>,<frame bytes>,<offset>,<data>
++@R,<seq>,0,c,<channel>,<ms>,<frames>,<deauths>,<disassocs>,<lost>
++```
++
++- `b`: address, address type, RSSI and flags as in `@B`; the data is hex. An
++  address that repeats the same data is told once a second at most. `@B`
++  records continue as before.
++- `m`: an 802.11 frame from its header on, without FCS, in pieces of up to 80
++  bytes. Join the pieces of one `frame id` by `offset`. Frames longer than 256
++  bytes end there. Sent are deauthentication and disassociation frames (the
++  first 8 of each visit), and once a second for each sender: Remote ID beacons and NAN
++  frames (ASTM F3411), and beacons from the Pwnagotchi address
++  `DE:AD:BE:EF:DE:AD`.
++- `c`: the end of a visit. `frames` counts all management frames heard, `lost`
++  those that came faster than they could be read and are in no other count.
++
++## Timing
++
++A visit is 250 ms on one channel, listening only. Visits go through the channels
++of the PLAN in turn. After each Wi-Fi slice comes the usual 200 ms BLE window,
++then the visits, with another BLE window between each two. More visits hear more
++frames and make a full sweep slower: with a plan of five slices and BLE, each
++extra visit adds about 2.3 s.
++
++Raw records are many. Use native USB; on a 115200 baud UART lines will be
++dropped, and `lines dropped` in `@S` counts them.
+diff --git a/scripts/run_host_tests.sh b/scripts/run_host_tests.sh
+index fcd4237..896a00c 100644
+--- a/scripts/run_host_tests.sh
++++ b/scripts/run_host_tests.sh
+@@ -290,3 +290,11 @@ clang++ "${CXXFLAGS[@]}" -I"${REPO_ROOT}/src/core" \
+   "${QM_HUB_ENGINE_SRCS[@]}" "${REPO_ROOT}/tests/host/test_qm_timing.cpp" \
+   -o "${OUT_DIR}/test_qm_timing"
+ "${OUT_DIR}/test_qm_timing"
++
++echo "==> Quartermaster optional raw observations"
++clang++ "${CXXFLAGS[@]}" -I"${REPO_ROOT}/src/core" \
++  -I"${REPO_ROOT}/src/protocols" -I"${REPO_ROOT}/tests/host" \
++  -DC5C_TARGET_CARDPUTER_ADV_EXT_CAP_SCOUTCAP=1 \
++  "${QM_HUB_ENGINE_SRCS[@]}" "${REPO_ROOT}/tests/host/test_qm_raw.cpp" \
++  -o "${OUT_DIR}/test_qm_raw"
++"${OUT_DIR}/test_qm_raw"
+diff --git a/src/core/c5c_board_config.h b/src/core/c5c_board_config.h
+index a09af0b..22e55a0 100644
+--- a/src/core/c5c_board_config.h
++++ b/src/core/c5c_board_config.h
+@@ -48,6 +48,7 @@ static constexpr uint8_t  kC5cMaxProtocols          = 12;
+ static constexpr size_t   kC5cSessionPoolBytes      = 32768U;
+ static constexpr size_t   kC5cQmWifiDedupSlots      = 2048U;
+ static constexpr size_t   kC5cQmBleDedupSlots       = 512U;
++static constexpr size_t   kC5cQmRawRepeatSlots     = 128U;
+ static constexpr uint32_t kC5cUartIdleQuietMs       = 30000U;
+ static constexpr uint32_t kC5cUartDefaultBaud       = 115200U;
+ static constexpr uint32_t kC5cUartMinBaud           = 9600U;
+diff --git a/src/core/c5c_types.h b/src/core/c5c_types.h
+index a30baf6..b1dbcf6 100644
+--- a/src/core/c5c_types.h
++++ b/src/core/c5c_types.h
+@@ -137,6 +137,7 @@ static constexpr uint8_t kBleAdvEvtNonconnInd = 3U;
+ static constexpr uint8_t kBleAdvEvtScanRsp    = 4U;
+ 
+ static constexpr size_t kBleMaxNameBytes = 64U;
++static constexpr size_t kBleMaxAdvBytes  = 31U;  // Legacy advertising and scan response data
+ 
+ struct RawBleObservation {
+   uint32_t seen_ms;
+@@ -148,6 +149,8 @@ struct RawBleObservation {
+   bool     has_mfg_id;
+   uint8_t  name_len;   // 0..kBleMaxNameBytes
+   uint8_t  name[kBleMaxNameBytes];
++  uint8_t  adv_len;    // 0..kBleMaxAdvBytes: the advertising data as received
++  uint8_t  adv[kBleMaxAdvBytes];
+ };
+ 
+ struct RawApObservation {
+diff --git a/src/core/radio_core.cpp b/src/core/radio_core.cpp
+index 4d67236..7573f11 100644
+--- a/src/core/radio_core.cpp
++++ b/src/core/radio_core.cpp
+@@ -1168,9 +1168,13 @@ void parseBleAdvertisingData(const uint8_t* data, size_t data_len, RawBleObserva
+   out_obs->has_mfg_id = false;
+   out_obs->mfg_id = 0U;
+   out_obs->name_len = 0U;
++  out_obs->adv_len = 0U;
+   if (!data || data_len == 0U) {
+     return;
+   }
++  const size_t adv_len = (data_len < kBleMaxAdvBytes) ? data_len : kBleMaxAdvBytes;
++  memcpy(out_obs->adv, data, adv_len);
++  out_obs->adv_len = static_cast<uint8_t>(adv_len);
+ 
+   bool has_complete_name = false;
+   size_t pos = 0U;
+diff --git a/src/core/raw_frame_filter.h b/src/core/raw_frame_filter.h
+new file mode 100644
+index 0000000..363ab5b
+--- /dev/null
++++ b/src/core/raw_frame_filter.h
+@@ -0,0 +1,62 @@
++// SPDX-License-Identifier: MIT
++#pragma once
++
++#include <stddef.h>
++#include <stdint.h>
++#include <string.h>
++
++namespace c5c {
++
++// Which 802.11 management frames a raw observation session forwards (docs/QM_RAW_OBSERVATIONS.md).
++enum class RawFrameKind : uint8_t {
++  None = 0,
++  Disconnect,  // Deauthentication (12) or disassociation (10)
++  Pwnagotchi,  // Beacon from the Pwnagotchi peer-advertising address
++  RemoteId,    // Drone Remote ID, ASTM F3411: beacon vendor element or NAN service discovery
++};
++
++// Reads only [frame, frame + len). A frame cut short by the capture ring is judged by what is left of it.
++inline RawFrameKind classifyRawFrame(const uint8_t* frame, size_t len) {
++  static constexpr size_t kHeader = 24U;
++  static constexpr uint8_t kPwnagotchi[6] = {0xDE, 0xAD, 0xBE, 0xEF, 0xDE, 0xAD};
++  static constexpr uint8_t kRemoteIdVendor[4] = {0xFA, 0x0B, 0xBC, 0x0D};
++  static constexpr uint8_t kNanAction[6] = {0x04, 0x09, 0x50, 0x6F, 0x9A, 0x13};
++  static constexpr uint8_t kRemoteIdService[6] = {0x88, 0x69, 0x19, 0x9D, 0x92, 0x09};
++
++  if (!frame || len < kHeader || (frame[0] & 0x0FU) != 0U) return RawFrameKind::None;
++  switch (frame[0] >> 4U) {
++    case 10U:
++    case 12U:
++      return RawFrameKind::Disconnect;
++    case 8U: {
++      if (memcmp(frame + 10U, kPwnagotchi, 6U) == 0) return RawFrameKind::Pwnagotchi;
++      // Elements follow the timestamp, interval and capability fields
++      for (size_t pos = kHeader + 12U; pos + 2U <= len;) {
++        const size_t size = frame[pos + 1U];
++        if (frame[pos] == 221U && size >= sizeof(kRemoteIdVendor) &&
++            pos + 2U + sizeof(kRemoteIdVendor) <= len &&
++            memcmp(frame + pos + 2U, kRemoteIdVendor, sizeof(kRemoteIdVendor)) == 0) {
++          return RawFrameKind::RemoteId;
++        }
++        pos += 2U + size;
++      }
++      return RawFrameKind::None;
++    }
++    case 13U: {
++      if (len < kHeader + sizeof(kNanAction) ||
++          memcmp(frame + kHeader, kNanAction, sizeof(kNanAction)) != 0) {
++        return RawFrameKind::None;
++      }
++      for (size_t pos = kHeader + sizeof(kNanAction); pos + sizeof(kRemoteIdService) <= len; ++pos) {
++        if (memcmp(frame + pos, kRemoteIdService, sizeof(kRemoteIdService)) == 0) {
++          return RawFrameKind::RemoteId;
++        }
++      }
++      return RawFrameKind::None;
++    }
++    default:
++      return RawFrameKind::None;
++  }
++}
++
++}  // namespace c5c
+diff --git a/src/protocols/proto_qm.cpp b/src/protocols/proto_qm.cpp
+index 442f7fa..f0d9310 100644
+--- a/src/protocols/proto_qm.cpp
++++ b/src/protocols/proto_qm.cpp
+@@ -2,6 +2,7 @@
+ 
+ #if C5C_ENABLE_PROTO_QM
+ #include "proto_qm.h"
++#include "../core/raw_frame_filter.h"
+ 
+ #include <stdio.h>
+ #include <string.h>
+@@ -20,7 +21,7 @@ static const ProtocolDescriptor kQmDescriptor = {
+     ProtocolId::Quartermaster,
+     "qm",
+     10U,
+-    kProtoCapSession,
++    static_cast<uint8_t>(kProtoCapSession | kProtoCapSniffer),
+     1U,
+ };
+ 
+@@ -66,7 +67,8 @@ ProtoQuartermaster::ProtoQuartermaster(RadioCore& radio,
+       pool_(nullptr),
+       scratch_(nullptr),
+       hub_(nullptr),
+-      timing_boot_(0U) {
++      timing_boot_(0U),
++      visit_active_(false) {
+   reset();
+ }
+ 
+@@ -111,7 +113,7 @@ MatchResult ProtoQuartermaster::matchLine(const char* line,
+   const size_t clen = cmd_end - 1;
+   // Capability discovery must not switch protocols or take a session from
+   // another port. Establish QM with HELLO first; keep UART QUIET_HIZ otherwise.
+-  if (fmt::strEq(cmd, clen, "CHANMASK")) {
++  if (fmt::strEq(cmd, clen, "CHANMASK") || fmt::strEq(cmd, clen, "RAW")) {
+     return (is_active_session && session_active_ && port == active_port_)
+                ? MatchResult::Match : MatchResult::NoMatch;
+   }
+@@ -291,6 +293,7 @@ bool ProtoQuartermaster::checkBleRuntimeHeap() const {
+ }
+ 
+ void ProtoQuartermaster::teardownBleObserver() {
++  stopRawVisit();  // Every path that stops or replans the scanner comes through here
+   ble_window_pending_ = false;
+   ble_active_ = false;
+   radio_.cancelBleScanWindow();
+@@ -420,6 +423,18 @@ void ProtoQuartermaster::reset() {
+   ble_window_pending_     = false;
+   ble_disabled_low_mem_   = false;
+   reset_note_emitted_     = false;
++  raw_                    = QmRawRequest{};
++  visits_left_            = 0U;
++  visit_channel_          = 0U;
++  visit_cursor_           = 0U;
++  visit_watched_          = false;
++  visit_sent_             = 0U;
++  visit_start_ms_         = 0U;
++  visit_frames_           = 0U;
++  visit_deauths_          = 0U;
++  visit_disassocs_        = 0U;
++  visit_lost_base_        = 0U;
++  raw_frame_id_           = 0U;
+ }
+ 
+ void ProtoQuartermaster::onSessionEnter(PortId port, void* scratch_pool, size_t pool_bytes) {
+@@ -462,6 +477,7 @@ void ProtoQuartermaster::stopSession() {
+   slice_idx_ = 0U;
+   running_ = false;
+   session_active_ = false;
++  raw_ = QmRawRequest{};
+   if (arbiter_ && !hubCleanupPending()) {
+     arbiter_->release(ProtocolId::Quartermaster);
+   }
+@@ -887,6 +903,7 @@ void ProtoQuartermaster::drainAndEmitBleObservations(uint32_t emit_ms) {
+     const size_t n = radio_.drainBleObservations(buf, 8U);
+     if (n == 0U) break;
+     for (size_t i = 0U; i < n; ++i) {
++      if (raw_.adverts) emitRawAdvert(buf[i], emit_ms);
+       emitBleSightingIfDue(active_port_, buf[i], emit_ms);
+     }
+     if (n < 8U) break;
+@@ -1329,6 +1346,11 @@ void ProtoQuartermaster::handleLine(const LineContext& ctx, DispatchEffect& effe
+     return;
+   }
+ 
++  if (fmt::strEqZ(cmd, "RAW")) {
++    handleRaw(ctx.port, args);
++    return;
++  }
++
+   if (fmt::strEqZ(cmd, "CLOCK")) {
+     syncHubWithHal();
+     if (hub_) hub_->noteHost(sys_.millisNow());
+@@ -1391,6 +1413,7 @@ void ProtoQuartermaster::handleLine(const LineContext& ctx, DispatchEffect& effe
+     sweep_pending_ = false;
+     slice_idx_ = 0U;
+     running_ = false;
++    raw_ = QmRawRequest{};
+     if (arbiter_ && !hubCleanupPending()) {
+       arbiter_->release(ProtocolId::Quartermaster);
+     }
+@@ -1434,6 +1457,187 @@ void ProtoQuartermaster::handleLine(const LineContext& ctx, DispatchEffect& effe
+   }
+ }
+ 
++// #RAW,<mask>[,<visits>,<watch channel>]
++void ProtoQuartermaster::handleRaw(PortId target, const char* args) {
++  if (hub_) {
++    emitAck(target, "RAW", false, "hub");
++    return;
++  }
++  uint32_t values[3] = {0U, 1U, 0U};
++  char copy[24];
++  const size_t len = args ? strlen(args) : 0U;
++  size_t count = 0U;
++  if (len > 0U && len < sizeof(copy)) {
++    memcpy(copy, args, len + 1U);
++    for (char* p = copy; p;) {
++      char* comma = strchr(p, ',');
++      if (comma) *comma = '\0';
++      if (count == 3U || !parseDecU32(p, &values[count])) {
++        count = 0U;
++        break;
++      }
++      ++count;
++      p = comma ? comma + 1 : nullptr;
++    }
++  }
++  const uint32_t watch = values[2];
++  if (count == 0U || values[0] > (kRawAdverts | kRawFrames | kRawPassive) ||
++      values[1] < 1U || values[1] > kRawMaxVisits ||
++      (watch != 0U && (watch > 255U || (!isChannel2g(static_cast<uint8_t>(watch)) &&
++                                        !isChannel5g(static_cast<uint8_t>(watch)))))) {
++    emitAck(target, "RAW", false, "args");
++    return;
++  }
++  raw_.adverts = (values[0] & kRawAdverts) != 0U;
++  raw_.frames  = (values[0] & kRawFrames) != 0U;
++  raw_.passive = (values[0] & kRawPassive) != 0U;
++  raw_.visits  = static_cast<uint8_t>(values[1]);
++  raw_.watch   = static_cast<uint8_t>(watch);
++  if (!raw_.frames) visits_left_ = 0U;
++  char detail[24];
++  snprintf(detail, sizeof(detail), "1:%lu:%lu:%lu", static_cast<unsigned long>(values[0]),
++           static_cast<unsigned long>(values[1]), static_cast<unsigned long>(watch));
++  emitAck(target, "RAW", true, detail);
++}
++
++// True if this was sent less than kRawRepeatMs ago. Two different ones sharing a slot are both sent.
++bool ProtoQuartermaster::rawRepeat(uint32_t hash, uint32_t now_ms) {
++  if (!pool_) return false;
++  if (hash == 0U) hash = 1U;  // 0 marks an empty slot
++  const size_t i = hash & (kC5cQmRawRepeatSlots - 1U);
++  if (pool_->raw_hash[i] == hash && (now_ms - pool_->raw_ms[i]) < kRawRepeatMs) return true;
++  pool_->raw_hash[i] = hash;
++  pool_->raw_ms[i] = now_ms;
++  return false;
++}
++
++static uint32_t rawHash(const uint8_t addr[6], uint8_t kind, const uint8_t* data, size_t len) {
++  uint32_t h = 2166136261UL;
++  const auto mix = [&h](uint8_t b) { h = (h ^ b) * 16777619UL; };
++  for (size_t i = 0U; i < 6U; ++i) mix(addr[i]);
++  mix(kind);
++  for (size_t i = 0U; i < len; ++i) mix(data[i]);
++  return h ^ (h >> 16U);
++}
++
++// @R: seq,age_ms,b,addr,addr_type,rssi,flags_hex,advertising data hex
++void ProtoQuartermaster::emitRawAdvert(const RawBleObservation& obs, uint32_t emit_ms) {
++  if (rawRepeat(rawHash(obs.addr, obs.flags, obs.adv, obs.adv_len), emit_ms)) return;
++  char addr[18];
++  formatMacUpper(obs.addr, addr);
++  char data[kBleMaxAdvBytes * 2U + 1U];
++  encodeHexLower(obs.adv, obs.adv_len, data, sizeof(data));
++  const uint32_t age = emit_ms - obs.seen_ms;
++  char body[kC5cMaxLineBytes];
++  snprintf(body, sizeof(body), "R,%lu,%lu,b,%s,%u,%d,%x,%s", static_cast<unsigned long>(seq_++),
++           static_cast<unsigned long>(age < 0x80000000UL ? age : 0UL), addr,
++           static_cast<unsigned>(obs.addr_type != 0U ? 1U : 0U), static_cast<int>(obs.rssi),
++           static_cast<unsigned>(obs.flags), data);
++  sendFramed(active_port_, body);
++}
++
++// The channels of the plan in turn, and the watched channel every other time.
++uint8_t ProtoQuartermaster::nextVisitChannel() {
++  if (raw_.watch != 0U && !visit_watched_) {
++    visit_watched_ = true;
++    return raw_.watch;
++  }
++  visit_watched_ = false;
++  uint32_t bits_2g = 0U;
++  uint32_t bits_5g = 0U;
++  for (uint8_t i = 0U; i < slice_count_; ++i) {
++    bits_2g |= slices_[i].bitmap.ghz_2_channels & 0x7FFEU;
++    bits_5g |= slices_[i].bitmap.ghz_5_channels & 0x1FFFFFFEUL;
++  }
++  static constexpr uint8_t kPlaces = 42U;  // 14 channels at 2.4 GHz, then 28 at 5 GHz
++  for (uint8_t step = 0U; step < kPlaces; ++step) {
++    visit_cursor_ = static_cast<uint8_t>((visit_cursor_ + 1U) % kPlaces);
++    const uint8_t bit = static_cast<uint8_t>(visit_cursor_ < 14U ? visit_cursor_ + 1U : visit_cursor_ - 13U);
++    if (visit_cursor_ < 14U) {
++      if ((bits_2g >> bit) & 1U) return bit;
++    } else if ((bits_5g >> bit) & 1U) {
++      if (bit <= 8U) return static_cast<uint8_t>(32U + bit * 4U);    // 36..64
++      if (bit <= 20U) return static_cast<uint8_t>(64U + bit * 4U);   // 100..144
++      return static_cast<uint8_t>(65U + bit * 4U);                   // 149..177
++    }
++  }
++  return 0U;
++}
++
++bool ProtoQuartermaster::startRawVisit(uint32_t now_ms) {
++  if (visits_left_ == 0U || !raw_.frames) {
++    visits_left_ = 0U;
++    return false;
++  }
++  const uint8_t channel = nextVisitChannel();
++  if (channel == 0U) {
++    visits_left_ = 0U;
++    return false;
++  }
++  visits_left_--;
++  visit_channel_ = channel;
++  visit_sent_ = 0U;
++  visit_frames_ = visit_deauths_ = visit_disassocs_ = 0U;
++  visit_lost_base_ = radio_.promiscuousDroppedCount();
++  visit_start_ms_ = now_ms;
++  visit_active_ = true;
++  radio_.setPromiscuous(true, channel);
++  return true;
++}
++
++// @R: seq,0,c,channel,ms,management frames,deauths,disassocs,frames lost before they were counted
++void ProtoQuartermaster::finishRawVisit(uint32_t now_ms) {
++  // Turning the capture off throws away what is still queued
++  (void)radio_.drainPromiscuousFrames(kC5cPromiscDrainBurst * 2U);
++  const uint32_t lost = radio_.promiscuousDroppedCount() - visit_lost_base_;
++  stopRawVisit();
++  char body[kC5cMaxLineBytes];
++  snprintf(body, sizeof(body), "R,%lu,0,c,%u,%lu,%lu,%lu,%lu,%lu", static_cast<unsigned long>(seq_++),
++           static_cast<unsigned>(visit_channel_), static_cast<unsigned long>(now_ms - visit_start_ms_),
++           static_cast<unsigned long>(visit_frames_), static_cast<unsigned long>(visit_deauths_),
++           static_cast<unsigned long>(visit_disassocs_), static_cast<unsigned long>(lost));
++  sendFramed(active_port_, body);
++}
++
++void ProtoQuartermaster::stopRawVisit() {
++  if (!visit_active_) return;
++  visit_active_ = false;
++  // Another protocol that took the radio may be capturing already
++  if (!arbiter_ || arbiter_->currentOwner() == ProtocolId::Quartermaster) {
++    radio_.setPromiscuous(false, 0U);
++  }
++}
++
++// @R: seq,age_ms,m,channel,rssi,frame id,frame bytes,offset,data hex
++void ProtoQuartermaster::onPromiscuousFrame(const PromiscuousFrame& frame) {
++  if (!visit_active_ || !frame.payload || frame.payload_len < 24U) return;
++  visit_frames_++;
++  const RawFrameKind kind = classifyRawFrame(frame.payload, frame.payload_len);
++  if (kind == RawFrameKind::None) return;
++  const uint32_t now = sys_.millisNow();
++  if (kind == RawFrameKind::Disconnect) {
++    if ((frame.payload[0] >> 4U) == 12U) visit_deauths_++; else visit_disassocs_++;
++    if (visit_sent_ >= kRawDisconnectsPerVisit) return;
++    visit_sent_++;
++  } else if (rawRepeat(rawHash(frame.payload + 10U, frame.payload[0], nullptr, 0U), now)) {
++    return;
++  }
++  const uint32_t age = now - frame.seen_ms;
++  const uint16_t id = raw_frame_id_++;
++  for (size_t at = 0U; at < frame.payload_len; at += kRawFragmentBytes) {
++    const size_t rest = frame.payload_len - at;
++    char data[kRawFragmentBytes * 2U + 1U];
++    encodeHexLower(frame.payload + at, rest < kRawFragmentBytes ? rest : kRawFragmentBytes, data, sizeof(data));
++    char body[kC5cMaxLineBytes];
++    snprintf(body, sizeof(body), "R,%lu,%lu,m,%u,%d,%u,%u,%u,%s", static_cast<unsigned long>(seq_++),
++             static_cast<unsigned long>(age < 0x80000000UL ? age : 0UL),
++             static_cast<unsigned>(visit_channel_), static_cast<int>(frame.rssi),
++             static_cast<unsigned>(id), static_cast<unsigned>(frame.payload_len),
++             static_cast<unsigned>(at), data);
++    if (!sendFramed(active_port_, body)) return;
++  }
++}
++
+ void ProtoQuartermaster::processSliceCompletion(const SweepStats& st) {
+   if (st.had_error) {
+     cycle_had_error_ = true;
+@@ -1473,7 +1677,7 @@ void ProtoQuartermaster::launchAsyncSlice(uint32_t now_ms) {
+                          plan_.passive_ms,
+                          true,
+                          active_port_,
+-                         sl.passive);
++                         sl.passive || raw_.passive);
+ }
+ 
+ bool ProtoQuartermaster::advanceSliceAfterWifiOrBle(uint32_t end_ms) {
+@@ -1529,6 +1733,7 @@ void ProtoQuartermaster::onTick(uint32_t now_ms) {
+     if (arbiter_) {
+       arbiter_->release(ProtocolId::Quartermaster);
+     }
++    raw_ = QmRawRequest{};
+     emitLog(active_port_, "host timeout: stopped");
+     return;
+   }
+@@ -1610,6 +1815,19 @@ void ProtoQuartermaster::onTick(uint32_t now_ms) {
+   }
+ 
+   uint32_t status_now = now_ms;
++  if (visit_active_) {
++    if ((now_ms - visit_start_ms_) >= kRawVisitMs) {
++      finishRawVisit(now_ms);
++      if (visits_left_ > 0U && ble_active_ && radio_.startBleScanWindow(kBleSliceDurationMs)) {
++        ble_window_pending_ = true;
++        ble_window_start_ms_ = now_ms;
++      } else if (!startRawVisit(now_ms)) {
++        (void)advanceSliceAfterWifiOrBle(now_ms);
++      }
++    }
++    if ((now_ms - last_status_ms_) >= kC5cQmStatusIntervalMs) emitStatus(active_port_, now_ms);
++    return;
++  }
+   if (ble_window_pending_) {
+     drainAndEmitBleObservations(now_ms);
+     if ((now_ms - ble_window_start_ms_) < kBleSliceDurationMs &&
+@@ -1624,6 +1842,7 @@ void ProtoQuartermaster::onTick(uint32_t now_ms) {
+     drainAndEmitBleObservations(ble_end_ms);
+     ble_window_pending_ = false;
+     status_now = ble_end_ms;
++    if (startRawVisit(ble_end_ms)) return;
+     const bool cycle_done = advanceSliceAfterWifiOrBle(ble_end_ms);
+     if (cycle_done) {
+       if ((status_now - last_status_ms_) >= kC5cQmStatusIntervalMs) {
+@@ -1647,6 +1866,7 @@ void ProtoQuartermaster::onTick(uint32_t now_ms) {
+       const uint32_t slice_end_ms = sys_.millisNow();
+       status_now = slice_end_ms;
+       processSliceCompletion(st);
++      visits_left_ = raw_.frames ? raw_.visits : 0U;
+ 
+       // Interleave a 200 ms passive BLE Observer slice between Wi-Fi slices when active
+       if (ble_active_) {
+@@ -1658,6 +1878,7 @@ void ProtoQuartermaster::onTick(uint32_t now_ms) {
+           break;
+         }
+       }
++      if (startRawVisit(slice_end_ms)) break;
+ 
+       if (advanceSliceAfterWifiOrBle(slice_end_ms)) {
+         break;
+diff --git a/src/protocols/proto_qm.h b/src/protocols/proto_qm.h
+index e7a71ad..73ea8bb 100644
+--- a/src/protocols/proto_qm.h
++++ b/src/protocols/proto_qm.h
+@@ -39,6 +39,8 @@ struct QmScratchPoolLayout {
+   uint32_t         wifi_used[kC5cQmWifiDedupSlots / 32U];  //   64 *  4 =    256 B
+   uint32_t         ble_used[kC5cQmBleDedupSlots / 32U];    //   16 *  4 =     64 B
+   uint8_t          ble_meta[kC5cQmBleDedupSlots];          //  512 *  1 =    512 B
++  uint32_t         raw_hash[kC5cQmRawRepeatSlots];         //  128 *  4 =    512 B
++  uint32_t         raw_ms[kC5cQmRawRepeatSlots];           //  128 *  4 =    512 B
+ };
+ static_assert(sizeof(QmScratchPoolLayout) <= kC5cSessionPoolBytes,
+               "QmScratchPoolLayout must fit within the 32KB SessionScratchPool");
+@@ -51,6 +53,15 @@ static_assert(kC5cQmBleDedupSlots > 0U &&
+                   (kC5cQmBleDedupSlots & (kC5cQmBleDedupSlots - 1U)) == 0U,
+               "kC5cQmBleDedupSlots must be a power of two");
+ 
++// Raw observations a host asked for with #RAW (docs/QM_RAW_OBSERVATIONS.md). All zero: none.
++struct QmRawRequest {
++  bool    adverts;  // @R,b: whole BLE advertisements
++  bool    frames;   // @R,m and @R,c: management frames, and counts for each channel visit
++  bool    passive;  // Scan every channel without probe requests
++  uint8_t visits;   // Listening visits after each Wi-Fi slice
++  uint8_t watch;    // Channel that gets every other visit, or 0
++};
++
+ struct QmScanSlice {
+   ChannelBitmap bitmap;
+   bool          passive;
+@@ -76,6 +87,14 @@ class ProtoQuartermaster final : public IProtocolAdapter, private IQmHubOutput {
+   static constexpr uint32_t kBleRuntimeMinLargestBlockBytes = 12288UL;  // 12 KiB
+   static constexpr uint32_t kBleRuntimeMinFreeHeapBytes     = 24576UL;  // 24 KiB
+   static constexpr uint16_t kBleSliceDurationMs             = 200U;     // 200 ms stagger window
++  static constexpr uint8_t  kRawAdverts           = (1U << 0);
++  static constexpr uint8_t  kRawFrames            = (1U << 1);
++  static constexpr uint8_t  kRawPassive           = (1U << 2);
++  static constexpr uint8_t  kRawMaxVisits         = 16U;
++  static constexpr uint32_t kRawVisitMs           = 250U;   // One channel, listening only
++  static constexpr uint32_t kRawRepeatMs          = 1000U;  // The same advertisement or beacon again
++  static constexpr uint8_t  kRawDisconnectsPerVisit = 8U;   // Sent whole; the rest are only counted
++  static constexpr size_t   kRawFragmentBytes     = 80U;
+   static constexpr uint8_t  kBleMetaAddrRandom       = (1U << 0);
+   static constexpr uint8_t  kBleMetaReportedName     = (1U << 1);
+   static constexpr uint8_t  kBleMetaReportedMfg      = (1U << 2);
+@@ -97,6 +116,7 @@ class ProtoQuartermaster final : public IProtocolAdapter, private IQmHubOutput {
+   void onSessionExit() override;
+   void handleLine(const LineContext& ctx, DispatchEffect& effect) override;
+   void onTick(uint32_t now_ms) override;
++  void onPromiscuousFrame(const PromiscuousFrame& frame) override;
+ 
+   bool isSessionActive() const override { return session_active_; }
+   bool isRadioBusy() const override {
+@@ -136,6 +156,7 @@ class ProtoQuartermaster final : public IProtocolAdapter, private IQmHubOutput {
+   bool isBleActive() const { return ble_active_; }
+   bool isBleDisabledLowMem() const { return ble_disabled_low_mem_; }
+   bool isBleWindowPending() const { return ble_window_pending_; }
++  bool isRawVisitActive() const { return visit_active_; }
+ 
+  private:
+   bool emitHubRecord(char kind, const char* fields, bool sequenced) override;
+@@ -184,6 +205,13 @@ class ProtoQuartermaster final : public IProtocolAdapter, private IQmHubOutput {
+   void processSliceCompletion(const SweepStats& st);
+   void launchAsyncSlice(uint32_t now_ms);
+   void handlePlan(PortId target, const char* args);
++  void handleRaw(PortId target, const char* args);
++  void emitRawAdvert(const RawBleObservation& obs, uint32_t emit_ms);
++  bool rawRepeat(uint32_t hash, uint32_t now_ms);
++  uint8_t nextVisitChannel();
++  bool startRawVisit(uint32_t now_ms);
++  void finishRawVisit(uint32_t now_ms);
++  void stopRawVisit();
+   void handleIdent(PortId target, const char* args);
+   void handleLed(PortId target, const char* args);
+ 
+@@ -234,6 +262,20 @@ class ProtoQuartermaster final : public IProtocolAdapter, private IQmHubOutput {
+   bool     ble_window_pending_;
+   bool     ble_disabled_low_mem_;
+   bool     reset_note_emitted_;
++
++  QmRawRequest raw_;
++  bool         visit_active_;
++  uint8_t      visits_left_;
++  uint8_t      visit_channel_;
++  uint8_t      visit_cursor_;      // Last channel index of the rotation, 0..41
++  bool         visit_watched_;     // The last visit went to the watched channel
++  uint8_t      visit_sent_;        // Disconnect frames sent whole in this visit
++  uint32_t     visit_start_ms_;
++  uint32_t     visit_frames_;
++  uint32_t     visit_deauths_;
++  uint32_t     visit_disassocs_;
++  uint32_t     visit_lost_base_;
++  uint16_t     raw_frame_id_;
+ };
+ 
+ }  // namespace c5c
+diff --git a/tests/host/test_qm_raw.cpp b/tests/host/test_qm_raw.cpp
+new file mode 100644
+index 0000000..ba6394d
+--- /dev/null
++++ b/tests/host/test_qm_raw.cpp
+@@ -0,0 +1,214 @@
++// SPDX-License-Identifier: MIT
++#include <assert.h>
++#include <stdio.h>
++#include <string.h>
++#include <string>
++#include <vector>
++
++#include "companion_engine.h"
++#include "mock_hal.h"
++#include "raw_frame_filter.h"
++
++namespace {
++using namespace c5c;
++const uint8_t kMac[6] = {2, 3, 4, 5, 6, 7};
++constexpr const char* kPlan = "#PLAN,1,US,0042,0002,30,80,110,1\n";  // channels 1, 6 and 36, with BLE
++
++struct Bench {
++  MockHal hal;
++  CompanionEngine engine;
++  Bench() : engine(hal, hal, hal) {
++    hal.ble_observer_supported_ = true;
++    engine.begin();
++    hal.canned_aps_.push_back(MockHal::makeAp(kMac, "ap", 6, -55));
++    say("#HELLO\n");
++    say(kPlan);
++  }
++  void say(const char* line) { engine.feedBytes(kPortUsb, reinterpret_cast<const uint8_t*>(line), strlen(line)); }
++  void run(uint32_t ms) { for (uint32_t t = 0; t < ms; t += 10U) { hal.now_ms_ += 10U; engine.tick(); } }
++  void runToVisit() {
++    for (int i = 0; i < 2000 && !engine.qm().isRawVisitActive(); ++i) run(10U);
++    assert(engine.qm().isRawVisitActive() && hal.promiscuous_enabled_);
++  }
++  std::vector<std::string> lines(const char* part) const {
++    std::vector<std::string> out;
++    for (const auto& line : hal.usb_lines_) if (line.find(part) != std::string::npos) out.push_back(line);
++    return out;
++  }
++};
++
++std::vector<uint8_t> frame(uint8_t fc, size_t body, uint8_t sender = 0x11) {
++  std::vector<uint8_t> f(24U + body, 0U);
++  f[0] = fc;
++  for (size_t i = 0; i < 6; ++i) f[10 + i] = sender;
++  return f;
++}
++std::vector<uint8_t> remoteIdBeacon() {
++  auto f = frame(0x80, 12);
++  const uint8_t ies[] = {0, 2, 'h', 'i', 221, 6, 0xFA, 0x0B, 0xBC, 0x0D, 1, 2};
++  f.insert(f.end(), ies, ies + sizeof(ies));
++  return f;
++}
++std::string field(const std::string& line, int n) {
++  size_t at = 0;
++  while (n-- > 0) at = line.find(',', at) + 1U;
++  return line.substr(at, line.find_first_of(",*", at) - at);
++}
++
++void test_silent_unless_asked() {
++  Bench b, asked;
++  const uint8_t adv[] = {2, 1, 6};
++  b.say("#START\n");
++  asked.say("#RAW,3\n#RAW,0\n#START\n");
++  for (Bench* x : {&b, &asked}) {
++    x->hal.pushMockBleFrame(kMac, 0, -50, kBleAdvEvtInd, adv, sizeof(adv));
++    x->run(4000U);
++    assert(x->lines("@R,").empty() && !x->hal.promiscuous_enabled_);
++    assert(x->lines("@B,").size() == 1U && x->lines("@W,").size() >= 1U);
++  }
++}
++
++void test_arguments_and_session() {
++  Bench b;
++  for (const char* bad : {"#RAW\n", "#RAW,\n", "#RAW,8\n", "#RAW,x\n", "#RAW,3,0\n", "#RAW,3,17\n", "#RAW,3,1,15\n",
++                          "#RAW,3,1,300\n", "#RAW,3,1,6,1\n", "#RAW,3,1,\n", "#RAW,00000000000000000000000000001\n"}) {
++    b.hal.usb_lines_.clear();
++    b.say(bad);
++    assert(b.lines(",RAW,err,args").size() == 1U);
++  }
++  b.say("#RAW,3,4,36\n");
++  assert(b.lines(",RAW,ok,1:3:4:36*").size() == 1U);
++  MockHal hal; CompanionEngine engine(hal, hal, hal); engine.begin();
++  const char* line = "#RAW,3\n";
++  engine.feedBytes(kPortUart1, reinterpret_cast<const uint8_t*>(line), strlen(line));
++  assert(hal.uart_lines_.empty());  // no session: a detached UART stays quiet
++}
++
++void test_adverts_are_whole_and_thinned() {
++  Bench b;
++  b.say("#RAW,1\n#START\n");
++  uint8_t adv[31]; adv[0] = 30; adv[1] = 0xFF;
++  for (uint8_t i = 2; i < 31; ++i) adv[i] = i;
++  b.run(10U);
++  b.hal.pushMockBleFrame(kMac, 1, -50, kBleAdvEvtInd, adv, sizeof(adv));
++  b.hal.pushMockBleFrame(kMac, 1, -51, kBleAdvEvtInd, adv, sizeof(adv));
++  b.run(1000U);
++  auto got = b.lines(",b,02:03:04:05:06:07,1,-50,3,");
++  assert(got.size() == 1U && b.lines(",b,").size() == 1U);
++  assert(field(got[0], 8).size() == 62U && field(got[0], 8).rfind("1eff0203", 0) == 0U);
++  adv[30] = 99;  // other data: told at once
++  b.hal.pushMockBleFrame(kMac, 1, -50, kBleAdvEvtInd, adv, sizeof(adv));
++  b.run(1000U);
++  assert(b.lines(",b,").size() == 2U && b.lines(",c,").empty());
++}
++
++void test_visits_report_frames_and_counts() {
++  Bench b;
++  b.say("#RAW,2,2\n#START\n");
++  b.runToVisit();
++  auto deauth = frame(0xC0, 2);
++  for (int i = 0; i < 12; ++i) assert(b.hal.pushMockPromiscuousFrame(0xC0, 6, -40, deauth.data(), deauth.size(), b.hal.now_ms_));
++  auto off = frame(0xA0, 2); b.hal.pushMockPromiscuousFrame(0xA0, 6, -40, off.data(), off.size(), b.hal.now_ms_);
++  auto beacon = frame(0x80, 12); b.hal.pushMockPromiscuousFrame(0x80, 6, -40, beacon.data(), beacon.size(), b.hal.now_ms_);
++  auto drone = remoteIdBeacon();
++  b.hal.pushMockPromiscuousFrame(0x80, 6, -40, drone.data(), drone.size(), b.hal.now_ms_);
++  b.hal.pushMockPromiscuousFrame(0x80, 6, -40, drone.data(), drone.size(), b.hal.now_ms_);
++  b.run(300U);
++  assert(b.lines(",m,").size() == 9U);  // eight disconnects and one Remote ID beacon
++  const auto counts = b.lines(",c,");
++  assert(!counts.empty() && field(counts[0], 6) == "16" && field(counts[0], 7) == "12" && field(counts[0], 8) == "1");
++  assert(field(counts[0], 9) == "0");
++}
++
++void test_long_frame_is_split_and_lines_fit() {
++  Bench b;
++  b.say("#RAW,2\n#START\n");
++  b.runToVisit();
++  auto pwn = frame(0x80, 400);
++  const uint8_t addr[6] = {0xDE, 0xAD, 0xBE, 0xEF, 0xDE, 0xAD};
++  memcpy(pwn.data() + 10, addr, 6);
++  for (size_t i = 24; i < pwn.size(); ++i) pwn[i] = static_cast<uint8_t>(i);
++  b.hal.pushMockPromiscuousFrame(0x80, 6, -40, pwn.data(), pwn.size(), b.hal.now_ms_);
++  b.run(100U);
++  std::string joined;
++  for (const auto& line : b.lines(",m,")) {
++    assert(line.size() <= 240U && field(line, 7) == "256");
++    assert(static_cast<size_t>(std::stoi(field(line, 8))) * 2U == joined.size());
++    joined += field(line, 9);
++  }
++  assert(joined.size() == 512U && joined.substr(20, 12) == "deadbeefdead");
++}
++
++void test_channels_rotate_and_watch() {
++  Bench b;
++  b.say("#RAW,2,3\n#START\n");
++  b.run(12000U);
++  std::string seen;
++  for (const auto& line : b.lines(",c,")) seen += field(line, 4) + " ";
++  assert(seen.find("1 6 36 1 6 36") != std::string::npos || seen.find("6 36 1 6 36 1") != std::string::npos);
++  assert(b.engine.qm().sweepsCompleted() > 1U && b.lines("@W,").size() >= 1U);
++  b.say("#RAW,2,3,11\n");
++  b.hal.usb_lines_.clear();
++  b.run(8000U);
++  size_t watched = 0U; const auto visits = b.lines(",c,");
++  for (const auto& line : visits) watched += field(line, 4) == "11";
++  assert(visits.size() > 6U && watched * 2U + 1U >= visits.size() && watched * 2U <= visits.size() + 1U);
++}
++
++void test_listen_only() {
++  for (const char* raw : {"#RAW,3\n", "#RAW,4\n"}) {
++    Bench b;
++    b.say(raw); b.say("#START\n"); b.run(3000U);
++    bool active = false;
++    assert(!b.hal.recorded_scans_.empty());
++    for (const auto& scan : b.hal.recorded_scans_) active = active || !scan.req.passive;
++    assert(active == (raw == std::string("#RAW,3\n")));
++  }
++}
++
++void test_every_stop_ends_the_capture() {
++  for (const char* end : {"#STOP\n", kPlan, ""}) {
++    Bench b;
++    b.say("#RAW,3,4\n#START\n");
++    b.runToVisit();
++    if (*end) b.say(end); else b.run(31000U);
++    assert(!b.engine.qm().isRawVisitActive() && !b.hal.promiscuous_enabled_);
++    if (end == std::string("#STOP\n")) {  // asked for again each time
++      b.hal.usb_lines_.clear();
++      b.say("#START\n"); b.run(4000U);
++      assert(b.lines("@R,").empty());
++    }
++  }
++}
++
++void test_filter_bounds() {
++  auto drone = remoteIdBeacon();
++  assert(classifyRawFrame(drone.data(), drone.size()) == RawFrameKind::RemoteId);
++  for (size_t n = 0; n <= drone.size(); ++n) {
++    std::vector<uint8_t> cut(drone.begin(), drone.begin() + static_cast<ptrdiff_t>(n));
++    (void)classifyRawFrame(cut.data(), cut.size());  // the address sanitizer watches
++  }
++  auto nan = frame(0xD0, 0);
++  const uint8_t action[] = {4, 9, 0x50, 0x6F, 0x9A, 0x13, 3, 9, 0, 0x88, 0x69, 0x19, 0x9D, 0x92, 0x09};
++  nan.insert(nan.end(), action, action + sizeof(action));
++  assert(classifyRawFrame(nan.data(), nan.size()) == RawFrameKind::RemoteId);
++  nan.back() ^= 1U;  // other NAN services are none of ours
++  assert(classifyRawFrame(nan.data(), nan.size()) == RawFrameKind::None);
++  auto data = frame(0x08, 20);
++  assert(classifyRawFrame(data.data(), data.size()) == RawFrameKind::None);
++  assert(classifyRawFrame(nullptr, 0) == RawFrameKind::None);
++}
++}  // namespace
++
++int main() {
++  test_silent_unless_asked();
++  test_arguments_and_session();
++  test_adverts_are_whole_and_thinned();
++  test_visits_report_frames_and_counts();
++  test_long_frame_is_split_and_lines_fit();
++  test_channels_rotate_and_watch();
++  test_listen_only();
++  test_every_stop_ends_the_capture();
++  test_filter_bounds();
++  printf("Quartermaster raw observation tests passed\n");
++}

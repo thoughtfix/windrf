@@ -16,14 +16,14 @@ What exists in WindRF so far, and how the pieces talk. [README.md](README.md) sa
     |                       windrf/core: Sensor             service        |
     +--------------------------------|-------------------------|-----------+
               USB serial, text lines |                         |
-                     ESP32-C5 running wingman     StickS3 or Cardputer ADV
+                     ESP32-C5 running companion   StickS3 or Cardputer ADV
                                      |                      running FUD-Firmware
                          Wi-Fi and Bluetooth LE                |
                                                             sub-GHz, 2.4 GHz, Wi-Fi, Bluetooth LE
 
 | Piece | Where | State | Does |
 |---|---|---|---|
-| Wingman, the firmware that only feeds WindRF | [wingman](wingman/README.md) | works | hears Wi-Fi and Bluetooth LE, reports it all, judges nothing |
+| The sensor's firmware, esp32-c5-companion | [companion](companion/README.md) | not yet run on a board | hears Wi-Fi and Bluetooth LE, judges nothing |
 | Shared code | [windrf/core](windrf/core/README.md) | works | the link to the sensor, power rails, how parts talk |
 | Detector | [windrf/fud](windrf/fud/README.md) | works | decides what is unwelcome, keeps history, shows it |
 | Backpack | [windrf/backpack](windrf/backpack/README.md) | works | reads a board with FUD-Firmware, passes on what it detects, shows waterfalls |
@@ -40,7 +40,7 @@ What exists in WindRF so far, and how the pieces talk. [README.md](README.md) sa
 
 | Between | Carried by | Documented in |
 |---|---|---|
-| ESP32-C5 and Pi | USB serial, one checksummed text line per record | [protocol.md](wingman/protocol.md) |
+| ESP32-C5 and Pi | USB serial, Quartermaster's node protocol | [companion](companion/README.md), and WindRF's own records of it in [records.md](windrf/core/records.md) |
 | Backpack board and Pi | USB serial, one checksummed text line per message | `docs/pc-link.md` in FUD-Firmware, and `docs/companion.md` for wardriving |
 | A service and its screens, or another part | Unix socket, one JSON object per line | [core API](windrf/core/API.md) for the rules, [fud API](windrf/fud/API.md) for the detector, [backpack API](windrf/backpack/API.md) |
 | The window and everything else | HTTP on this machine, or encrypted on the network if you allow it | [home](windrf/home/README.md) |
@@ -54,9 +54,8 @@ This is the ESP32-C5's way. A backpack board judges for itself and sends only it
 is enough for the detector.
 
 1. **The firmware hears it.** It reads Wi-Fi frames and Bluetooth advertisements, and sends networks,
-   advertisements and the few frames that matter (deauth, disassociation, Pwnagotchi, drone ID). While
-   nobody reads, it keeps records in memory and marks them as late
-2. **`core/sensor.py` reads the line.** It finds the board by its MAC address, powers the USB rail if
+   advertisements and the few frames that matter (deauth, disassociation, Pwnagotchi, drone ID)
+2. **`core/sensor.py` reads the line,** and `core/companion.py` turns it into WindRF's records. It finds the board by its MAC address, powers the USB rail if
    it is off, and sends the settings again if the board restarts. `core/protocol.py` drops damaged lines
 3. **`fud/engine.py` judges it**, with the rules in `classify.py`. `detections.py` decides what deserves
    an alarm. `attacks.py` groups deauth frames into attacks. The engine does no input or output, so a
@@ -64,8 +63,8 @@ is enough for the detector.
 4. **`fud/service.py` keeps it.** It owns the sensor, writes the history, and answers the socket
 5. **A screen shows it.** `tui.py` asks for the state twice a second through `Fud` in `api.py`
 
-Commands go back the same way. "Scan: ask for names" in the Menu becomes a `radio` request on the
-socket, then `scan active` on the serial line.
+Commands go back the same way. "Scan: ask networks to answer" in the Menu becomes a `radio` request on the
+socket, then `#RAW` and what follows from it on the serial line.
 
 `windrf-fud watch` with no service running does steps 2 to 5 in one process, and saves no history.
 
@@ -117,5 +116,4 @@ socket, then `scan active` on the serial line.
 - **A part**: a directory in `windrf/` with a README and tests, and a command `bin/windrf-<part>`. If it
   runs in the background it answers on its own socket, with an `API.md` like the detector's
 - **A screen**: use `Fud` and the [fud API](windrf/fud/API.md). Nothing else is needed
-- **A sensor feature**: add it to the firmware and [protocol.md](wingman/protocol.md), then
-  `core/protocol.py`. Raise the protocol version if older code would misread it
+- **A sensor feature**: see [recipes/sensor.md](dev/recipes/sensor.md)

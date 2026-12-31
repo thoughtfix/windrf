@@ -4,7 +4,7 @@ Logs the Wi-Fi networks and Bluetooth devices around you with their place, and j
 
 | Radio | Hears | Position from | Transmits |
 |---|---|---|---|
-| ESP32-C5 with Wingman, through `windrf-fud` | 2.4 and 5 GHz, Bluetooth LE | `windrf-gps` | no |
+| ESP32-C5, through `windrf-fud` | 2.4 and 5 GHz, Bluetooth LE | `windrf-gps` | no |
 | Cardputer ADV with a Scout Cap, through `windrf-backpack` | 2.4 and 5 GHz, Bluetooth LE | the cap's own GPS | **yes** |
 | M5StickS3 or Cardputer ADV, with or without an RF pack, through `windrf-backpack` | 2.4 GHz, Bluetooth LE | the board's GPS if it has one, else `windrf-gps` | **yes** |
 

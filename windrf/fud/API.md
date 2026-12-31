@@ -53,7 +53,7 @@ following along. Times are Unix seconds. Signal is dBm. Addresses are 12 hex dig
 | `networks` | `[address, channel, signal, security, name as hex]`, strongest first |
 | `ble` | `[address, last heard, signal, name]` for the last minute |
 | `channels` | `[channel, frames per second]` |
-| `sensor` | `firmware`, `board`, `uptime`, `lost` (records), `band`, `antenna`, `scan`, `guard` (channel, 0 for none) and more. Empty until it reports |
+| `sensor` | `firmware`, `board`, `uptime`, `lost` (records), `band`, `scan`, `guard` (channel, 0 for none) and more. Empty until it reports |
 | `backpack` | null without the `windrf-backpack` service, else `connected` and `board` (its kind). Its waterfalls and readings are in the [backpack API](../backpack/API.md) |
 | `guard` | the setting: `auto` or `off` |
 | `recording` | `file` and `bytes` of the one being written, or null |

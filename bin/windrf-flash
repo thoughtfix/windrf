@@ -1,18 +1,17 @@
 #!/bin/sh
 # windrf-flash                         lists the ESP32 boards on USB: MAC, and what each says it runs
-# windrf-flash wingman MAC [BOARD]     Wingman: data for WindRF only, over USB, for boards loose or built in. It becomes
-#                                      the sensor. BOARD: xiao-c5 (the default) or c5-zero
+# windrf-flash companion MAC           esp32-c5-companion, for a XIAO ESP32-C5. It becomes the sensor
 # windrf-flash fud MAC                 FUD-Firmware: a device of its own, with a screen. Its latest release, the app
 #                                      only: the board keeps its settings
 # windrf-flash fud MAC --new           its whole image, for a board that does not run FUD yet
 # windrf-flash fud MAC FILE            a FUD-Firmware file you have, .app.bin or .factory.bin
 #
-# Neither firmware is tied to a chip. The board's chip picks the build, and it stops if there is none for that chip yet.
+# It stops if there is no build for the board's chip.
 # Before writing it reads the board and asks three times: is this the board, may what is on it go, and its MAC typed
 # back. It offers to save the whole flash first. Needs esptool 5 (./install.sh add firmware) and a terminal.
 set -eu
 here=$(dirname "$(readlink -f "$0")")/..
-usage() { sed -n 2,13p "$0" | cut -c3-; exit 2; }
+usage() { sed -n 2,11p "$0" | cut -c3-; exit 2; }
 ET=$(command -v esptool || echo "$HOME/.local/bin/esptool")
 RUN=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}/windrf
@@ -38,7 +37,7 @@ ask() { printf "%s " "$1"; read -r a; [ "$a" = "$2" ]; }
 # build FIRMWARE CHIP: whether WindRF has that firmware built for that chip. Add a line as builds appear
 build() {
   case "$1:$2" in
-    wingman:ESP32-C5) return 0 ;;     # wingman/prebuilt/, or built from wingman/ with ESP-IDF
+    companion:ESP32-C5) return 0 ;;   # companion/prebuilt/
     fud:ESP32-S3) return 0 ;;         # FUD-Firmware's GitHub releases
     *) return 1 ;;
   esac
@@ -70,7 +69,7 @@ check() {
   [ -n "$got" ] || { echo "esptool did not say which chip it is. Nothing written."; exit 1; }
   got=$(echo "$got" | sed 's/^\(ESP32-[A-Z][0-9]\).*/\1/')     # the family: ESP32-C5HR8 is an ESP32-C5
   build "$fw" "$got" || { echo "There is no $fw build for the $got in WindRF yet. Nothing written."; exit 1; }
-  grep -qi "$mac" "$CONF/c5-mac" 2>/dev/null && [ "$fw" != wingman ] && echo "  This board is your WindRF sensor now."
+  grep -qi "$mac" "$CONF/c5-mac" 2>/dev/null && [ "$fw" != companion ] && echo "  This board is your WindRF sensor now."
   ask "1 of 3. Is this the board you mean? [yes/no]" yes || { echo "Nothing written."; exit 1; }
   ask "2 of 3. What it runs now will be replaced. Go on? [yes/no]" yes || { echo "Nothing written."; exit 1; }
   tail=$(echo "$mac" | cut -c13-17)
@@ -91,16 +90,14 @@ case "${1:-}" in
     for m in $(boards); do echo "  $m  $(runs "$m")"; done
     [ -n "$(boards)" ] || echo "  none"
     ;;
-  wingman|c5)
-    [ $# -ge 2 ] || usage
-    kind=${3:-xiao-c5}
-    case $kind in
-      xiao-c5) name="Seeed XIAO ESP32-C5" ;;
-      c5-zero) name="Waveshare ESP32-C5-Zero" ;;
-      *) echo "Wingman's builds so far: xiao-c5, c5-zero (both ESP32-C5). More chips and boards come later"; exit 2 ;;
-    esac
-    check "$2" wingman "Wingman $(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' "$here/wingman/main/main.c") for the $name. It becomes the sensor"
-    "$here/wingman/flash.sh" --adopt "$(echo "$2" | tr a-f A-F)"
+  companion|c5)
+    [ $# -eq 2 ] || usage
+    file=$here/companion/prebuilt/esp32-c5-companion.factory.bin
+    (cd "$here/companion/prebuilt" && sha256sum --quiet -c SHA256SUMS) || { echo "companion/prebuilt does not match its checksum. Nothing written."; exit 1; }
+    check "$2" companion "esp32-c5-companion 0.4.1 with WindRF's addition, the whole image. It becomes the sensor"
+    CHIP=esp32c5 "$here/windrf/backpack/flash-fud.sh" "$mac" "$file"
+    mkdir -p "$CONF"; echo "$mac" > "$CONF/c5-mac"
+    echo "Done. It is WindRF's sensor now. Check it with bin/windrf-radio-test c5"
     ;;
   fud)
     [ $# -ge 2 ] || usage

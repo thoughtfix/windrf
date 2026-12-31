@@ -6,7 +6,7 @@
   keyboard, and the AIO v2 board set up and tested with [HackerGadgets' instructions and `aiov2_ctl`](https://github.com/hackergadgets/aiov2_ctl),
   so that its GPS, LoRa and SDR each come on and off. WindRF does not set that up; it builds on it. Then `./install.sh`
   offers the full suite by itself.
-- **Basic, on any Raspberry Pi.** Very little: the window, maps, and boards on USB (FUD-Firmware and Wingman), plus a
+- **Basic, on any Raspberry Pi.** Very little: the window, maps, and boards on USB (FUD-Firmware and esp32-c5-companion), plus a
   GPS on USB if you have one. Add Planes and Listen for a USB RTL-SDR.
 
 ## Hardware
@@ -14,9 +14,9 @@
 | | Needed for |
 |---|---|
 | **Required:** a Raspberry Pi with Debian 13 (trixie), arm64. Built on a ClockworkPi uConsole with a CM5 | everything |
-| **Required:** an M5StickS3 (or Cardputer ADV) with FUD-Firmware v0.70b or later, on USB. Or a board running Wingman (an ESP32-C5) alone | Detect, and the rest of the backpack |
+| **Required:** an M5StickS3 (or Cardputer ADV) with FUD-Firmware v0.70b or later, on USB. Or an ESP32-C5 with esp32-c5-companion alone | Detect, and the rest of the backpack |
 | Optional: Pingequa RF pack (CC1101 and nRF24) on the StickS3 | 433 and 915 MHz, 2.4 GHz floods, waterfalls |
-| Optional: Seeed XIAO ESP32-C5 (or Waveshare ESP32-C5-Zero) running Wingman, on USB | the full Wi-Fi and Bluetooth LE sensor, wardriving |
+| Optional: Seeed XIAO ESP32-C5 with esp32-c5-companion, on USB | the full Wi-Fi and Bluetooth LE sensor, wardriving |
 | Optional: HackerGadgets AIO v2 board: GPS, SX1262 LoRa, RTL-SDR, and their power rails | GPS, Mesh, Planes, Listen |
 | Optional: any RTL-SDR or gpsd GPS instead of the AIO v2 board | Planes and Listen, GPS |
 | Not yet: a Meshtastic radio on USB, such as a Heltec V4 | Mesh without the AIO v2 board. Planned |
@@ -60,7 +60,7 @@ Copy these somewhere safe first. None of them are in this repository, and some s
 
    | Setup | Parts | For |
    |---|---|---|
-   | `basic` | `base gps firmware` | any Pi: a gpsd GPS on USB, FUD-Firmware and Wingman boards on USB, and flashing both |
+   | `basic` | `base gps firmware` | any Pi: a gpsd GPS on USB, FUD-Firmware and ESP32-C5 boards on USB, and flashing both |
    | `uconsole` | `basic`, and `aio mesh planes sdr` | the uConsole with the AIO v2 board: its GPS, LoRa and SDR |
    | `extras` | nothing yet | says what is coming: a Heltec V4 over USB, CYD companions |
 
@@ -83,19 +83,19 @@ Copy these somewhere safe first. None of them are in this repository, and some s
 
 4. The boards. `bin/windrf-flash` lists the ESP32 boards on USB and what each runs, and writes only the board you name:
 
-       bin/windrf-flash wingman MAC      # Wingman: a board that only feeds WindRF over USB. XIAO ESP32-C5 by default
+       bin/windrf-flash companion MAC    # esp32-c5-companion: makes a XIAO ESP32-C5 the sensor, over USB
        bin/windrf-flash fud MAC          # FUD-Firmware: a device of its own, with a screen, such as a StickS3
        bin/windrf-flash fud MAC --new    # the same, for a board that does not run FUD yet. Erases it
 
-   Neither firmware is tied to a chip. The board's chip picks the build: today Wingman is built for the ESP32-C5 and
-   FUD-Firmware's releases for the ESP32-S3, and it says so if a board has no build yet. Before writing it shows the
+   The board's chip must fit: esp32-c5-companion is for the ESP32-C5 and FUD-Firmware's releases are for the ESP32-S3,
+   and it says so if a board has no build. Before writing it shows the
    board, asks three times (is it the board, may what is on it go, and the end of its MAC typed back), and offers to
    save the whole flash first.
 
    Then in the window, Settings, Test for RF devices: make the FUD board the backpack. A board flashed with
-   `windrf-flash wingman` is the sensor already; one flashed another way, or before a reinstall without your copied
+   `windrf-flash companion` is the sensor already; one flashed another way, or before a reinstall without your copied
    `~/.config/windrf/`, needs "Use as sensor" there too.
-   To build the C5's firmware yourself, see [wingman](wingman/README.md)
+   To build the C5's firmware yourself, or if your sensor still runs Wingman, see [companion](companion/README.md)
 
 5. Put your copies back: `~/.config/windrf/`, `~/.local/share/windrf/`, the maps, and for Meshtastic and OpenWebRX+,
    their files with `sudo` while the service is stopped. Or start over: `bin/windrf-wardrive home` makes the private

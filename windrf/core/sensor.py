@@ -1,11 +1,12 @@
-"""Finds and powers the sensor: an ESP32 board running Wingman, today an ESP32-C5."""
+"""Finds and powers the sensor: an ESP32-C5 board running esp32-c5-companion. companion.py does the talking."""
 import re
 import time
 from pathlib import Path
 
-from . import CONFIG, DeviceError, power
+from . import CONFIG, DeviceError, node, power
+from .companion import Companion
 
-MAC_FILE = CONFIG / "c5-mac"          # written by bin/windrf-flash wingman, or Test for RF devices
+MAC_FILE = CONFIG / "c5-mac"          # written by bin/windrf-flash companion, or Test for RF devices
 BY_ID = Path("/dev/serial/by-id")
 
 
@@ -27,20 +28,18 @@ def find_port():
 
 
 class Sensor:
-    """The sensor's serial port. Powers the USB rail if needed and puts it back after.
+    """The sensor's serial port, as a stream of records. Powers the USB rail if needed and puts it back after. The board
+    scans while this is open, and is told to stop at the end."""
 
-    Starts fresh, unless backlog is wanted: then what the sensor kept while nobody read comes first.
-    """
-
-    def __init__(self, port=None, keep_power=False, backlog=False):
+    def __init__(self, port=None, keep_power=False):
         self.port, self.keep_power, self.switched, self.ser = port, keep_power, False, None
-        self.buf, self.fresh = b"", backlog
-        self.settings, self.greeted = {}, False
+        self.buf, self.ready = b"", []
+        self.board = Companion()
 
     def __enter__(self):
         import serial
         if not self.port and not MAC_FILE.exists():
-            raise DeviceError("no sensor set up yet. Flash a board with bin/windrf-flash wingman MAC, or choose one in Settings, Test for RF devices")
+            raise DeviceError("no sensor set up yet. Flash a board with bin/windrf-flash companion MAC, or choose one in Settings, Test for RF devices")
         if not self.port and power.is_on("USB") is False:
             power.switch("USB", True)
             self.switched = True
@@ -65,9 +64,8 @@ class Sensor:
                 if time.monotonic() > end:
                     raise DeviceError("the sensor did not appear on USB")
                 time.sleep(0.1)
-            if not self.fresh:
-                self.send("clear")
-            self.send("hello")
+            from ..backpack.link import country
+            self.board.country = country()
         except BaseException:
             self.__exit__()
             raise
@@ -75,33 +73,40 @@ class Sensor:
 
     def __exit__(self, *_):
         if self.ser:
+            try:
+                self.ser.write(node.command("STOP"))
+            except OSError:                      # unplugged: serial's own errors are OSErrors too
+                pass
             self.ser.close()
             self.ser = None
         if self.switched and not self.keep_power:
             power.switch("USB", False)
 
     def send(self, cmd):
-        if cmd.split()[0] in ("band", "antenna", "scan", "guard"):
-            self.settings[cmd.split()[0]] = cmd
-        self.ser.write(f"\n{cmd}\n".encode())
+        """A setting or a question, as records.md lists them."""
+        self.ready += self.board.command(cmd, time.monotonic())
+        self.flush()
+
+    def flush(self):
+        try:
+            while self.board.out:
+                self.ser.write(self.board.out.pop(0))
+        except OSError as e:
+            raise DeviceError(f"lost the sensor: {e}") from e
 
     def readline(self):
-        """A whole line, or "" when nothing came in time."""
-        import serial
+        """One record, or "" when nothing came in time."""
+        if self.ready:
+            return self.ready.pop(0)
+        now = time.monotonic()
+        self.ready += self.board.tick(now)
+        self.flush()
         try:
             self.buf += self.ser.readline()      # may time out part way through a line
-        except (serial.SerialException, OSError) as e:
+        except OSError as e:
             raise DeviceError(f"lost the sensor: {e}") from e
-        if not self.buf.endswith(b"\n"):
-            return ""
-        line, self.buf = self.buf, b""
-        line = line.decode("latin-1")
-        if line.startswith("$H,"):
-            if self.greeted:                     # it restarted by itself, and forgot its settings
-                for cmd in list(self.settings.values()):
-                    self.send(cmd)
-            self.greeted = True
-        if not self.fresh:                       # left over from before
-            self.fresh = line.startswith(("$K,clear*", "$H,"))
-            return line if line.startswith("$H,") else ""
-        return line
+        if self.buf.endswith(b"\n"):
+            line, self.buf = self.buf, b""
+            self.ready += self.board.take(line.decode("latin-1").strip(), now)
+            self.flush()
+        return self.ready.pop(0) if self.ready else ""

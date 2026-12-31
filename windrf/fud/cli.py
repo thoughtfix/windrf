@@ -4,7 +4,7 @@ import sys
 import time
 
 from .. import __version__
-from ..core.protocol import PROTO_VERSION, WINGMAN, parse
+from ..core.protocol import parse
 from ..core.sensor import MAC_FILE, Sensor
 from ..core import CONFIG, DeviceError
 from ..core.service import Client, socket_path
@@ -32,8 +32,7 @@ class Masker:
 def add_radio_options(p):
     # 5 GHz is off by default until the ESP32-C5 has a good 5 GHz antenna.
     p.add_argument("--band", choices=("2", "5", "all"), default="2", help="GHz (default 2)")
-    p.add_argument("--antenna", choices=("ext", "int"), default="ext", help="IPEX connector (default) or onboard")
-    p.add_argument("--active", action="store_true", help="also ask devices for their names. This transmits")
+    p.add_argument("--active", action="store_true", help="ask Wi-Fi networks to answer, which finds them sooner. This transmits")
     p.add_argument("--no-guard", action="store_true", help="give every channel the same time, not mostly your own network's")
     p.add_argument("--port", help="serial port, if not the sensor chosen with windrf-flash or Test for RF devices")
     p.add_argument("--keep-power", action="store_true", help="leave the USB rail on afterwards")
@@ -127,7 +126,6 @@ def watch(args):
             if ev is None:
                 bad += line.startswith("$")
             else:
-                first_hello = eng.hello is None
                 news = eng.feed(ev, t)
                 if ev.kind == "S" and not args.replay:
                     outbox += filter(None, [guard.command(eng)])
@@ -136,10 +134,8 @@ def watch(args):
                         note = "FOLLOWING" if what == "following" else "ALARM" if h.active else "new"
                         print(f"{time.strftime('%H:%M:%S', time.localtime(t))} {note:9} {h.cat:8} {h.label:11} "
                               f"{h.rssi:4} dBm  conf {h.conf}  {mask(h.name)}", flush=True)
-                if eng.hello and first_hello and (eng.hello[0] not in WINGMAN or int(eng.hello[2]) != PROTO_VERSION):
-                    raise DeviceError(f"sensor speaks {eng.hello}, expected Wingman protocol {PROTO_VERSION}. Reflash it")
             if eng.hello is None and not args.replay and t - started > 12:
-                raise DeviceError("the sensor is not running Wingman. Run bin/windrf-flash wingman MAC")
+                raise DeviceError("the sensor does not answer. Run bin/windrf-flash companion MAC")
             if live and not live.tick(t):
                 break
             if args.seconds and t - started >= args.seconds:
@@ -159,7 +155,6 @@ def watch(args):
         up, heap, low, dropped, ble = eng.status[:5]
         print(f"sensor: up {ago(int(up))}, {int(heap) // 1024} KB free ({int(low) // 1024} KB at worst), "
               f"{dropped} records dropped, BLE {'on' if ble == '1' else 'OFF'}, "
-              f"antenna {eng.status[7] if len(eng.status) > 7 else '?'}, "
               f"{eng.status[8] if len(eng.status) > 8 else 'passive'} scan, {bad} damaged lines")
     for e in eng.errors:
         print(f"sensor error: {e}")
@@ -302,8 +297,6 @@ def main(argv=None):
 
     s = sub.add_parser("test", help="send harmless look-alikes from the Pi's Bluetooth and check they are caught")
     s.add_argument("only", nargs="*", help=f"only these: {', '.join(selftest.STYLES)}")
-    s.add_argument("--passive", action="store_true", help="listen only, as a normal watch does")
-    s.add_argument("--antenna", choices=("ext", "int"), default="ext")
     s.set_defaults(run=selftest.run)
 
     s = sub.add_parser("log", help="past detections")

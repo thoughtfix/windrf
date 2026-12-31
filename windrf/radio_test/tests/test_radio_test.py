@@ -77,7 +77,7 @@ class Command(unittest.TestCase):
 class Link(unittest.TestCase):
     def test_a_bad_usb_connection_is_named(self):
         class Garbled:
-            rows = ["$H,windrf-c5,0.5,2,v5,power*00", "$B,01", "x"] * 4
+            rows = ["$H,companion,0.4.1,2,,,c5*00", "$B,01", "x"] * 4
 
             def __enter__(self):
                 return self

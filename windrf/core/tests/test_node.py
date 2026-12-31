@@ -13,7 +13,7 @@ NET = "W,7,250,AA:BB:CC:00:00:01,-61,36,5180,3,4,4,18," + b"Cafe\x1b[2J".hex()
 
 class Lines(unittest.TestCase):
     def test_a_network_with_and_without_clock_times(self):
-        want = {"age": 0.25, "mac": "aabbcc000001", "rssi": -61, "ch": 36, "auth": 3, "name": "Cafe[2J"}
+        want = {"age": 0.25, "mac": "aabbcc000001", "rssi": -61, "ch": 36, "auth": 3, "name": "Cafe[2J", "ssid": b"Cafe\x1b[2J"}
         for line in (said(NET), "half a log line" + said(NET), said("O,1,00000000000000aa,00000001,00000002,00000003," + NET)):
             with self.subTest(line):
                 self.assertEqual(("W", want), node.parse(line))
@@ -27,7 +27,7 @@ class Lines(unittest.TestCase):
 
     def test_junk_is_dropped(self):
         for bad in ("", "@", "@W*00", said(NET)[:-1] + "x", said("W,7,1,AA:BB,-61,36,5180,3,4,4,18,"), said("W,7,1,AA-BB-CC-00-00-01,-6,1,2412,3,4,4,18,"),
-                    said("O,1,W"), said("Z,1"), said("W,7,1,AA:BB:CC:00:00:01,-6,1,2412,3,4,4,18,zz"), "$" + said(NET)[1:]):
+                    said("O,1,W"), said("Z,1"), said("R,1,2,b"), said("R,1,2,z,1"), said("R,1,0,c,6,250,1,0,0"), said("W,7,1,AA:BB:CC:00:00:01,-6,1,2412,3,4,4,18,zz"), "$" + said(NET)[1:]):
             with self.subTest(bad):
                 self.assertIsNone(node.parse(bad))
 

@@ -1,8 +1,7 @@
-"""Reads the sensor's line protocol. See wingman/protocol.md."""
+"""WindRF's own records of what the sensor heard, as text lines. See records.md."""
 from dataclasses import dataclass, field
 
 PROTO_VERSION = 2
-WINGMAN = ("wingman", "windrf-c5")      # the names Wingman gives in its hello: 0.5 and older said windrf-c5
 # Names for the fields of the S and H records, in order.
 STATUS = ("uptime", "free", "lowest_free", "lost", "ble", "paused", "band", "antenna", "scan", "guard")
 HELLO = ("sensor", "firmware", "protocol", "idf", "reset", "board")

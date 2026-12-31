@@ -77,9 +77,9 @@ One program can use the board at a time, so check `Client.alive("windrf-fud")` f
 
 | Name | Does |
 |---|---|
-| `Sensor(port, keep_power, backlog)` | all optional. Opens the board chosen with `bin/windrf-flash wingman` or Test for RF devices, and powers the USB rail if it is off. `keep_power` leaves the rail on afterwards. `backlog` starts with what the sensor kept while nobody read |
-| `Sensor.send(command)` | any command in [protocol.md](../../wingman/protocol.md). Band, antenna, scan and guard are sent again if the board restarts |
-| `Sensor.readline()` | one line, or `""` after a tenth of a second with nothing |
+| `Sensor(port, keep_power)` | all optional. Opens the board chosen with `bin/windrf-flash companion` or Test for RF devices, and powers the USB rail if it is off. `keep_power` leaves the rail on afterwards. The board scans while it is open |
+| `Sensor.send(command)` | any command in [records.md](records.md). Band, scan and guard are set again if the board restarts |
+| `Sensor.readline()` | one record, or `""` after a tenth of a second with nothing |
 | `find_port()` | the chosen board's serial port, or None |
 | `ports()` | every Espressif board with built-in USB, `{MAC: port}` |
 
@@ -88,20 +88,23 @@ One program can use the board at a time, so check `Client.alive("windrf-fud")` f
 | Name | Does |
 |---|---|
 | `parse(line)` | an `Event`, or None for a damaged line |
-| `Event` | `kind`, `mac`, `ch`, `rssi`, `a`, `b`, `data` and `fields`, as in protocol.md |
+| `Event` | `kind`, `mac`, `ch`, `rssi`, `a`, `b`, `data` and `fields`, as in records.md |
 | `named(names, fields)` | the fields of an `S` or `H` record by name, using `STATUS` or `HELLO` |
 | `checksum(text)` | what protects each line |
-| `PROTO_VERSION` | the protocol version this code speaks. Compare it with the `H` record |
+| `PROTO_VERSION` | the version of the records, in the `H` record |
+
+`windrf/core/companion.py` is what `Sensor` uses to talk to the board: `Companion` takes settings and the board's lines, and gives
+back commands to send and records. `record(...)` makes one record's line. It has no port, so tests need no board.
 
 ## Quartermaster nodes
 
 `windrf/core/node.py` speaks Quartermaster's node protocol: FUD-Firmware in companion mode, and
-[esp32-c5-companion](https://github.com/pingequalab/esp32-c5-companion). Only the lines: the backpack service does the talking. **A
-node that was started transmits** probe requests, so its user is asked first.
+[esp32-c5-companion](https://github.com/pingequalab/esp32-c5-companion). Only the lines: the backpack service and `companion.py` do the talking. **A
+node that was started transmits** probe requests, so its user is asked first, unless `#RAW` told it to only listen.
 
 | Name | Does |
 |---|---|
-| `parse(line)` | `(kind, fields by name)`, or None. Kinds: `H` hello, `W` network, `B` Bluetooth device, `S` status, `A` answer to a command, `L` log |
+| `parse(line)` | `(kind, fields by name)`, or None. Kinds: `H` hello, `W` network, `B` Bluetooth device, `S` status, `A` answer to a command, `L` log, and after `#RAW`: `Rb` whole advert, `Rm` piece of a frame, `Rc` counts of one channel visit |
 | `command(name, ...)` | a command as bytes: `HELLO`, `START`, `STOP` and others |
 | `plan(version, country)` | the command for every channel that country allows |
 | `text(hex)` | a name from the air, with what could drive a terminal left out |
@@ -109,8 +112,7 @@ node that was started transmits** probe requests, so its user is asked first.
 
 ## What is on USB
 
-`windrf/core/boards.py` asks each board what it runs and can do: FUD-Firmware answers `link on`, the sensor `hello`, and each
-ignores the other's. Nothing asked transmits. Boards a running service reads are not opened: the service answers.
+`windrf/core/boards.py` asks each board what it runs and can do: FUD-Firmware answers `link on`, the sensor `#HELLO`. Nothing asked transmits. Boards a running service reads are not opened: the service answers.
 
 | Name | Does |
 |---|---|
@@ -118,7 +120,7 @@ ignores the other's. Nothing asked transmits. Boards a running service reads are
 | `ask(port)` | the hello of one board, or None. `DeviceError` if another program holds the port |
 | `hello(line)` | what a hello line says, or None |
 | `describe(board)` | one line of text for a board found. `NAMES` has FUD's board names as people say them |
-| `use_as_sensor(mac, found)` | makes it the sensor, if `look` found it runs Wingman |
+| `use_as_sensor(mac, found)` | makes it the sensor, if `look` found it runs esp32-c5-companion |
 | `_looked`, `_state`, `_hello_of`, `_usb_ids` | what `look` uses |
 
 Abilities: `wifi`, `wifi5`, `ble`, `cc1101`, `433`, `915`, `nrf24`, `sd`, `ir`, `gps`, `keyboard`, `screen`,

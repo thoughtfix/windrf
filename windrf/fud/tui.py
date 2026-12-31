@@ -602,7 +602,7 @@ class Tui:
                  "ble": f"Bluetooth ({len(e.ble_seen)})", "channels": f"Channels ({len(e.channels)})",
                  "backpack": "Backpack: " + ("none" if not self.backpack else self.backpack["board"] if self.backpack["connected"] else "not connected"),
                  "guard": "Guard: " + (f"my network, channel {self.radio(9)}" if self.radio(9, "0") != "0" else "off, sweeping"),
-                 "scan": "Scan: " + ("ask for names (transmits)" if self.radio(8, "passive") == "active" else "listen only"),
+                 "scan": "Scan: " + ("ask networks to answer (transmits)" if self.radio(8, "passive") == "active" else "listen only"),
                  "places": "Places: " + ("kept, from the GPS" if self.places_on else "not kept"), "band": f"5 GHz Wi-Fi: {'off' if self.radio(6, '2') == '2' else 'on'}", "about": "About", "quit": "Quit"}
         rows = [row(w, [(" " + names[m], None)], AMBER) for m in self.menu()]
         return "MENU", self.window(rows, room), "Enter open or change  Esc back"
@@ -611,8 +611,8 @@ class Tui:
         e = self.eng
         lines = [f"windrf-fud {__version__}", "Find Unwelcome Devices. A clue, not proof.", ""]
         if e.hello:
-            lines.append(f"Wingman {e.hello[1]}, up {ago(int(self.radio(0, '0')))}")
-            lines.append(f"Antenna {self.radio(7)}, {self.radio(3)} records dropped, {int(self.radio(1, '0')) // 1024} KB free")
+            lines.append(f"Sensor: esp32-c5-companion {e.hello[1]}, up {ago(int(self.radio(0, '0')))}")
+            lines.append(f"{self.radio(3)} records dropped, {int(self.radio(1, '0')) // 1024} KB free")
         lines += ["", "From FUD-Firmware and FUD-Boy, GPL-3.0.", "Thanks: SquachWatch-CYD"]
         rows = [self.back_row(w)] + [row(w, [(" " + x, None)], DIM) for x in lines]
         return "ABOUT", self.window(rows, room), "Esc back"

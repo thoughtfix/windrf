@@ -6,7 +6,7 @@ from ..core.service import Client
 UNIT = "windrf-fud"
 API = 3             # goes up when an old screen would misread a new service
 MAX_ROWS = 500
-RADIO = ("scan active", "scan passive", "band 2", "band 5", "band all", "antenna int", "antenna ext",
+RADIO = ("scan active", "scan passive", "band 2", "band 5", "band all",
          "guard auto", "guard off")
 COMMANDS = {        # name: (what it takes, what it does)
     "info": ("", "the API version, these commands and the radio settings"),

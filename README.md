@@ -26,7 +26,7 @@ Any Raspberry Pi with Raspberry Pi OS (trixie, 64-bit) gets:
 - **Offline maps,** downloaded once from USGS, for the map, Planes and Meshtastic. See [getting maps](windrf/maps/README.md#getting-maps)
 - **Test for RF devices,** which asks every board on USB what it runs and can do, and sets it up
 - **Alarms** for attacks, hacker gadgets and devices that follow you, with snooze
-- **`windrf-flash`,** which writes FUD-Firmware or Wingman to a board, and **`windrf-radio-test`,** which checks every radio
+- **`windrf-flash`,** which writes FUD-Firmware or esp32-c5-companion to a board, and **`windrf-radio-test`,** which checks every radio
 
 Then each piece of hardware adds more:
 
@@ -36,7 +36,7 @@ Then each piece of hardware adds more:
   - **GPS:** wardriving, where each detection was heard (never inside the private places you set, such as home), and
     your position for the map and Meshtastic. Maps are
     downloaded once, see [getting maps](windrf/maps/README.md#getting-maps)
-- **An ESP32-C5 running Wingman:** Detect on 2.4 and 5 GHz: cameras, trackers, drones, hacker gadgets and Wi-Fi
+- **An ESP32-C5 running esp32-c5-companion:** Detect on 2.4 and 5 GHz: cameras, trackers, drones, hacker gadgets and Wi-Fi
   attacks. Tells AirTags from iPhones. Networks, Bluetooth devices and channels in detail. Wardriving and WiGLE export,
   with a GPS
 - **An M5StickS3 or Cardputer ADV running FUD-Firmware 0.70b or later**, on its own: Detect with FUD's verdicts on 2.4 GHz: cameras,
@@ -47,14 +47,15 @@ Then each piece of hardware adds more:
 - **A Meshtastic node on USB**, such as a Heltec V4 with a GPS: planned
 - **Waveshare PocketTerm35:** the installer and a touch layout for its 640x480 screen are tested. More to come
 
-Two firmwares, neither tied to a chip:
+Two firmwares:
 
-- **[Wingman](wingman/README.md)** is WindRF's own. It only feeds WindRF over USB, and hears the most of Wi-Fi and
-  Bluetooth for it. Built today for the ESP32-C5
+- **[esp32-c5-companion](https://github.com/pingequalab/esp32-c5-companion)**, Pingequa's, makes an ESP32-C5 a sensor on USB. It hears the
+  most of Wi-Fi and Bluetooth for WindRF, and works with Quartermaster and other programs unchanged. [companion](companion/README.md)
+  has the build WindRF needs. It replaces Wingman, WindRF's own firmware up to 0.52b
 - **[FUD-Firmware](https://github.com/thoughtfix/FUD-Firmware)** makes a device of its own, with a screen, that also
   talks to WindRF from 0.70b on. Built today for the ESP32-S3 (StickS3, Cardputer ADV)
 
-| Feature | AIO v2 | Wingman board | FUD board | FUD board with RF pack | USB RTL-SDR | USB GPS |
+| Feature | AIO v2 | ESP32-C5 board | FUD board | FUD board with RF pack | USB RTL-SDR | USB GPS |
 |---|---|---|---|---|---|---|
 | Detect: cameras, trackers, drones, hacker gadgets | | yes | yes | yes | | |
 | 5 GHz, AirTags from iPhones, networks and Bluetooth in detail | | yes | | | | |
@@ -62,9 +63,9 @@ Two firmwares, neither tied to a chip:
 | Planes and Listen | yes | | | | yes | |
 | Meshtastic | yes | | | | | |
 | Your position, and where detections were heard | yes | | | | | yes |
-| Wardriving | with a Wingman or FUD board | with a GPS | with a GPS. This transmits | with a GPS. This transmits | | |
+| Wardriving | with an ESP32-C5 or FUD board | with a GPS | with a GPS. This transmits | with a GPS. This transmits | | |
 
-Boards and their results combine: with a Wingman board and a FUD board, both feed one list. [FEATURES.md](FEATURES.md)
+Boards and their results combine: with an ESP32-C5 and a FUD board, both feed one list. [FEATURES.md](FEATURES.md)
 has the details.
 
 ## The parts
@@ -86,8 +87,8 @@ What they stand on:
 
 | Directory | Holds |
 |---|---|
-| [wingman](wingman/README.md) | firmware that makes the ESP32-C5 a Wi-Fi and Bluetooth LE sensor |
-| [windrf/core](windrf/core/README.md) | settings, power rails, the link to the sensor running Wingman, and how parts talk |
+| [companion](companion/README.md) | the ESP32-C5's firmware, ready to flash, and the change WindRF makes to it |
+| [windrf/core](windrf/core/README.md) | settings, power rails, the link to the sensor, and how parts talk |
 
 [FEATURES.md](FEATURES.md) says what each piece of hardware adds. [architecture.md](architecture.md) shows how they fit together and talk.
 [todo.md](todo.md) is what comes next. [field-test.md](field-test.md) is what to test out of the house.
@@ -124,7 +125,7 @@ Network names, addresses and your own position are replaced in them.
 ## Built and tested on
 
 - ClockworkPi uConsole with a Raspberry Pi CM5 and the HackerGadgets AIO v2 board
-- Seeed XIAO ESP32-C5 running Wingman, on the uConsole's internal USB port. The Waveshare ESP32-C5-Zero works too
+- Seeed XIAO ESP32-C5, on the uConsole's internal USB port, with Wingman. With esp32-c5-companion: not yet
 - M5StickS3 and Cardputer ADV running FUD-Firmware 0.70b, with a Pingequa RF pack
 - Waveshare PocketTerm35 (a Pi 5): the installer and the window
 
@@ -134,7 +135,7 @@ How to install, and what each part installs: [INSTALL.md](INSTALL.md).
 
 [INSTALL.md](INSTALL.md) has the hardware, `install.sh` for what WindRF stands on, and what to save before reinstalling.
 In short: `./install.sh add basic`, or `add uconsole` on a uConsole with the AIO v2 board, then `bin/windrf-flash` for
-[the StickS3](windrf/backpack/README.md), [the ESP32-C5](wingman/README.md), or both. `./install.sh remove`
+[the StickS3](windrf/backpack/README.md), [the ESP32-C5](companion/README.md), or both. `./install.sh remove`
 undoes any part.
 
     bin/windrf-radio-test

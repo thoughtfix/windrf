@@ -201,7 +201,7 @@ class Screen(unittest.TestCase):
         self.tui = Tui(self.eng, act=lambda what, arg: sent.append((what, arg)) if what == "radio" else None)
         self.quiet()
         self.press(*self.to("guard")[1:], "down", "enter")
-        self.eng.hello = ["windrf-c5", "0.4", "1", "v5"]
+        self.eng.hello = ["companion", "0.4.1", "2", "", "", "c5"]
         self.eng.status = ["9", "1", "1", "0", "1", "0", "2", "ext", "active"]
         self.assertIn("ASKING", self.text())
         self.press("enter", "down", "enter")

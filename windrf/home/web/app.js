@@ -256,7 +256,7 @@ function boardsFound(found, looking, look, use) {
         h("td", { title: b.abilities.map(a => ABLE[a] || a).join(", ") }, b.abilities.map(a => ABLE[a] || a).join(", ")),
         h("td", {}, b.role ? `the ${b.role}${b.by ? `, read by ${b.by}` : ""}`
           : b.runs === "FUD-Firmware" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "backpack") }, "Use as backpack")
-          : b.runs === "Wingman" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "sensor") }, "Use as sensor") : ""))))) : null];
+          : b.runs === "esp32-c5-companion" ? h("button", { "data-k": `use${b.mac}`, onclick: () => use(b.mac, "sensor") }, "Use as sensor") : ""))))) : null];
 }
 
 function pageHome(root) {
@@ -634,7 +634,7 @@ function pageHelp(root) {
   const dl = rows => h("dl", {}, rows.filter(Boolean).map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
   put(root,
     h("h1", {}, "Start"),
-    dl([["Detect", "needs a board on USB: one running Wingman (an ESP32-C5 today), or a StickS3 or Cardputer ADV with FUD-Firmware 0.70b or later. bin/windrf-flash puts either on a board. Settings, Test for RF devices, assigns it"],
+    dl([["Detect", "needs a board on USB: an ESP32-C5 with esp32-c5-companion, or a StickS3 or Cardputer ADV with FUD-Firmware 0.70b or later. bin/windrf-flash puts either on a board. Settings, Test for RF devices, assigns it"],
       ["Backpack", "the FUD board. With an RF pack (CC1101, nRF24) it adds 433 MHz, jamming and the waterfalls"],
       ["GPS", "for Wardrive, your trips, and where detections were heard. A FUD board with its own GPS needs no other for Wardrive"],
       ["SDR", "an RTL-SDR runs Planes or Listen, one at a time"],

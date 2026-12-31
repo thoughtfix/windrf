@@ -7,7 +7,7 @@
 #   ./install.sh status                             what is added
 #
 # SETUP, one of:
-#   basic      any Raspberry Pi: gpsd GPS on USB, FUD-Firmware and Wingman boards on USB,
+#   basic      any Raspberry Pi: gpsd GPS on USB, FUD-Firmware and ESP32-C5 boards on USB,
 #              and the tools to flash both. Add "sdr planes" for a USB RTL-SDR
 #   uconsole   a ClockworkPi uConsole with the HackerGadgets AIO v2 board: basic, and the board's GPS, LoRa and SDR
 #   extras     hardware that is not supported yet: says what, adds nothing
@@ -100,7 +100,7 @@ gps() {
 }
 
 firmware() {
-  # esptool 5, for windrf-flash: FUD-Firmware on a StickS3 or Cardputer ADV, and Wingman on the ESP32-C5.
+  # esptool 5, for windrf-flash: FUD-Firmware on a StickS3 or Cardputer ADV, and esp32-c5-companion on the ESP32-C5.
   installed pipx || { note userfiles "$HOME/.local/state/pipx"; note userfiles "$HOME/.local/share/pipx"; }
   apt_get pipx
   pipx list --short 2>/dev/null | grep -q '^esptool ' || note pipx esptool
@@ -323,7 +323,7 @@ menu() {
     case $p in
       base) what="Python libraries, Chromium, the menu entry. Every part needs it" ;;
       gps) what="gpsd, read only, for a GPS on USB or the AIO v2's" ;;
-      firmware) what="esptool, to flash FUD-Firmware and Wingman boards" ;;
+      firmware) what="esptool, to flash FUD-Firmware and ESP32-C5 boards" ;;
       aio) what="the AIO v2 board's UART, SPI and GPS. Only on a uConsole with one. Restart after" ;;
       mesh) what="Meshtastic on the AIO v2's LoRa. It transmits while it is on" ;;
       planes) what="aircraft on a map, with an RTL-SDR. Builds readsb: a few minutes" ;;

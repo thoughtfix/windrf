@@ -126,7 +126,7 @@ class Detections(unittest.TestCase):
 
 class Replay(unittest.TestCase):
     def test_watch_replays_a_recording(self):
-        rows = ["H,windrf-c5,0.5,2,v5", "B,010203040506,0,-40,1,0," + ad((0x03, b"\x81\x30"), (0x09, b"Flipper Bob")).hex(),
+        rows = ["H,companion,0.4.1,2,,,c5", "B,010203040506,0,-40,1,0," + ad((0x03, b"\x81\x30"), (0x09, b"Flipper Bob")).hex(),
                 "A,0a0b0c0d0e0f,36,-50,3,0,486f6d65", "N,000000000000,0,0,1,0,", "C,6,300,30,12,0", "S,5,100000,90000,0,1,0,all"]
         with tempfile.NamedTemporaryFile("w", suffix=".wrf") as f:
             f.writelines(f"{100 + i}.0 {line(r)}" for i, r in enumerate(rows))

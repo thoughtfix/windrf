@@ -48,12 +48,12 @@ def on_usb(mac_file, name, how):
 
 
 def no_sensor():
-    return on_usb(SENSOR, "the ESP32-C5", "no sensor set up yet: bin/windrf-flash wingman MAC, or Test for RF devices in Settings")
+    return on_usb(SENSOR, "the ESP32-C5", "no sensor set up yet: bin/windrf-flash companion MAC, or Test for RF devices in Settings")
 
 
 def no_detect():
     """Either board will do."""
-    return no_sensor() and no_backpack() and "needs a board on USB: FUD-Firmware on a StickS3 or Cardputer ADV, or Wingman on an ESP32-C5"
+    return no_sensor() and no_backpack() and "needs a board on USB: FUD-Firmware on a StickS3 or Cardputer ADV, or an ESP32-C5 with esp32-c5-companion"
 
 
 def no_backpack():

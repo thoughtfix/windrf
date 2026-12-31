@@ -2,10 +2,8 @@
 do-not-add-to-repo/
 
 # Build output
-wingman/build/
-wingman/sdkconfig
-wingman/sdkconfig.old
-wingman/managed_components/
+# build output left from Wingman, the sensor's firmware up to 0.52b
+wingman/
 __pycache__/
 *.pyc
 

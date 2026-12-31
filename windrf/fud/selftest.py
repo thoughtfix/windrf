@@ -7,6 +7,7 @@ import os
 import threading
 import time
 
+from ..core.companion import LISTEN
 from ..core.protocol import parse
 from ..core.sensor import Sensor
 from ..core import DeviceError
@@ -18,8 +19,8 @@ MARK_SVC = 0xFFFF
 MARK = b"WRF"
 WAIT_S = 12
 
-# name: (label it must get, what to advertise). Names travel in the scan response, which only an
-# active scan hears.
+# name: (label it must get, what to advertise). Names travel in the scan response, which the
+# sensor, only listening, hears when another device asks for it: those run only when named.
 STYLES = {
     "flipper": ("Flipper", {"uuids": ["3081"]}),
     "airtag": ("AirTag", {"mfg": {0x004C: b"\x12\x02\x10\x00"}}),      # the short form, "owner nearby"
@@ -145,23 +146,22 @@ def run(args):
         raise DeviceError(f"no test called {unknown[0]}. Choose from {', '.join(STYLES)}")
     if Client.alive(UNIT):
         raise DeviceError("the service has the sensor. Run windrf-fud stop first")
-    names = args.only or [n for n, (_, what) in STYLES.items() if not (args.passive and "name" in what)]
+    names = args.only or [n for n, (_, what) in STYLES.items() if "name" not in what]
     beacon, missed = Beacon(), 0
     try:
         with Sensor() as s:
-            scan = "scan passive" if args.passive else "scan active"
             accepted = False
-            for cmd in (f"antenna {args.antenna}", "band 2", scan):
+            for cmd in ("band 2", LISTEN):
                 s.send(cmd)
             end = time.monotonic() + 10
             while not accepted and time.monotonic() < end:
                 ev = parse(s.readline())
-                accepted = ev is not None and ev.kind == "K" and ev.fields == [scan]
+                accepted = ev is not None and ev.kind == "K" and ev.fields == [LISTEN]
             if not accepted:
-                raise DeviceError("Wingman on the sensor is too old. Run bin/windrf-flash wingman MAC")
-            print(f"Sending {len(names)} test signals from the Pi's Bluetooth. Sensor: {scan}", flush=True)
-            if args.passive and not args.only:
-                print(f"Left out {len(STYLES) - len(names)} known only by name: a passive scan cannot hear those", flush=True)
+                raise DeviceError("the sensor did not take its settings. Run bin/windrf-flash companion MAC")
+            print(f"Sending {len(names)} test signals from the Pi's Bluetooth", flush=True)
+            if not args.only:
+                print(f"Left out {len(STYLES) - len(names)} known only by name: listening alone seldom hears those", flush=True)
             for name in names:
                 label, what = STYLES[name]
                 judge = Judge(os.urandom(2), label)

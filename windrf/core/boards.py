@@ -1,27 +1,35 @@
 """What radio boards are on USB, what each runs, and what it can do. Each board says so itself.
 
-An ESP32 board with FUD-Firmware or Wingman, WindRF's own firmware, answers a question with a hello line. Both kinds are
-asked: each ignores the other's question. Nothing asked makes a board transmit, and a FUD board goes back to what it
+An ESP32 board with FUD-Firmware, or with esp32-c5-companion, the sensor's firmware, answers a question with a hello line.
+Both kinds are asked. Nothing asked makes a board transmit, and a FUD board goes back to what it
 was doing at once. A board that a WindRF service already reads is not opened: the service answers for it.
 """
 import subprocess
 import time
 
-from . import DeviceError, power
-from .protocol import WINGMAN, checksum
+from . import DeviceError, node, power
+from .protocol import checksum
 from .sensor import MAC_FILE as SENSOR_FILE, ports
 
-WAIT_S = 3                                    # FUD answers "link on" at once, the sensor "hello" within a second
+WAIT_S = 3                                    # both answer at once, once their USB is awake
 AGAIN_S = 0.8
-ASK = b"link on\nhello\n"
+ASK = b"link on\n" + node.command("HELLO", 1)
 SDRS = {"0bda:2838": "RTL-SDR", "0bda:2832": "RTL-SDR"}
-C5 = ["wifi", "wifi5", "ble"]                 # the sensor: 2.4 and 5 GHz Wi-Fi, and Bluetooth LE
-NAMES = {"StickS3": "M5StickS3", "CardputerADV": "Cardputer ADV"}      # FUD's board names, as people say them
+COMPANION = "esp32-c5-companion"
+ABILITIES = {"wifi24": "wifi", "wifi5": "wifi5", "ble": "ble"}           # the node protocol's words for them
+# Boards by the names they give, as people say them
+NAMES = {"StickS3": "M5StickS3", "CardputerADV": "Cardputer ADV", "c5": "ESP32-C5 board", "c5-8mb": "ESP32-C5 board", "stamp-c5": "Stamp-C5",
+         "scout-c5": "Scout Cap"}
 APPEAR_S = 8                                  # a board on a rail just switched on: USB, then its firmware
 
 
 def hello(line):
-    """What a hello line says about its board, or None for any other line."""
+    """What a hello line says about its board, or None for any other line. A FUD board's node hello does not count: its own
+    says more, and comes too."""
+    said = node.parse(line)
+    if said and said[0] == "H" and not said[1]["board"].startswith("fud"):
+        return {"runs": COMPANION, "firmware": said[1]["firmware"], "board": said[1]["board"],
+                "abilities": [ABILITIES[a] for a in said[1]["abilities"] if a in ABILITIES]}
     start, star = line.rfind("$"), line.rfind("*")
     if start < 0 or star < start:
         return None
@@ -38,8 +46,6 @@ def hello(line):
         else:                                 # FUD before it said: only what the old fields tell
             can = ["wifi", "ble"] + (["cc1101", "433", "915"] if f[5] == "1" else []) + (["nrf24"] if f[6] == "1" else [])
         return {"runs": "FUD-Firmware", "firmware": f[2], "board": f[4], "abilities": can}
-    if len(f) >= 7 and f[0] == "H" and f[1] in WINGMAN:
-        return {"runs": "Wingman", "firmware": f[2], "board": "XIAO ESP32-C5" if f[6] == "xiao" else "ESP32-C5-Zero", "abilities": C5}
     return None
 
 
@@ -126,8 +132,8 @@ def _looked(services, asker, found, ids):
             if b["role"] == "sensor":
                 s = _state(services, "windrf-fud")
                 if s and s.get("sensor_on") and s.get("sensor"):
-                    b.update(runs="Wingman", firmware=s["sensor"].get("firmware", ""), abilities=C5, by="windrf-fud",
-                             board="XIAO ESP32-C5" if s["sensor"].get("board") == "xiao" else "ESP32-C5-Zero")
+                    b.update(runs=COMPANION, firmware=s["sensor"].get("firmware", ""), abilities=list(ABILITIES.values()), by="windrf-fud",
+                             board=s["sensor"].get("board", ""))
                     out.append(b)
                     continue
             if b["role"] == "backpack":
@@ -150,11 +156,11 @@ def _looked(services, asker, found, ids):
 
 
 def use_as_sensor(mac, found):
-    """Makes the board the sensor, if it said it runs Wingman. windrf-fud takes it at its next start."""
+    """Makes the board the sensor, if it said it runs esp32-c5-companion. windrf-fud takes it at its next start."""
     from ..backpack.link import MAC_FILE as BACKPACK_FILE, saved
     b = next((b for b in found if b["mac"] == mac), None)
-    if not b or b["runs"] != "Wingman":
-        raise DeviceError("only a board with Wingman can be the sensor. Flash it with bin/windrf-flash wingman MAC")
+    if not b or b["runs"] != COMPANION:
+        raise DeviceError("only a board with esp32-c5-companion can be the sensor. Flash it with bin/windrf-flash companion MAC")
     if mac == saved(BACKPACK_FILE):
         raise DeviceError("that board is the backpack")
     SENSOR_FILE.parent.mkdir(parents=True, exist_ok=True)
