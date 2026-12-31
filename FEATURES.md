@@ -33,7 +33,7 @@ Bluetooth for WindRF. With both, their results merge into one list:
 
 | Setup | Has |
 |---|---|
-| **uConsole with the AIO v2 board** and an ESP32-C5 on its internal USB | SDR, GPS and LoRa on board, so every row above but 6 and 7. Built and tested on this, with the ESP32-C5's former firmware |
+| **uConsole with the AIO v2 board** and an ESP32-C5 on its internal USB | SDR, GPS and LoRa on board, so every row above but 6 and 7. Built and tested on this |
 | ...plus an M5StickS3 or Cardputer ADV with an RF pack | Everything |
 | **Raspberry Pi with an M5StickS3**, no RF pack | Rows 1 and 6: the window, maps and detection |
 | **Raspberry Pi with an M5StickS3 and an RF pack** | Rows 1, 6 and 7: also sub-GHz, jamming and waterfalls |

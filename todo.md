@@ -89,8 +89,8 @@ Done: the link, `windrf-fud` with nothing else, its detections next to the senso
 - [ ] Let it guard a 2.4 GHz channel, with its Wi-Fi or its nRF24, so the ESP32-C5 can sweep or cover 5 GHz. Needs a new command in FUD-Firmware
 - [ ] With a C5 or S3 sensor connected, take only 433 MHz and jamming from the backpack. Use its Wi-Fi and Bluetooth
   when there is no other sensor
-- [ ] esp32-c5-companion on the uConsole's XIAO ESP32-C5: `windrf-radio-test c5`, `windrf-fud test`, and a long run. Then compare
-  how many disconnect frames it hears with what Wingman heard
+- [ ] esp32-c5-companion on the uConsole's XIAO ESP32-C5: a run of a day, and how many disconnect frames it hears next to
+  what Wingman heard. Done: `windrf-radio-test c5`, `windrf-fud test` (10 of 10), and short runs
 - [ ] The change in `companion/raw-observations.patch` offered to esp32-c5-companion. Once a release has it, flash releases and drop
   `companion/prebuilt/`
 - [ ] Network and Bluetooth device lists over the PC link, so Networks, Bluetooth and wardriving work with only a FUD board. A change in FUD-Firmware

@@ -23,7 +23,7 @@ What exists in WindRF so far, and how the pieces talk. [README.md](README.md) sa
 
 | Piece | Where | State | Does |
 |---|---|---|---|
-| The sensor's firmware, esp32-c5-companion | [companion](companion/README.md) | not yet run on a board | hears Wi-Fi and Bluetooth LE, judges nothing |
+| The sensor's firmware, esp32-c5-companion | [companion](companion/README.md) | works | hears Wi-Fi and Bluetooth LE, judges nothing |
 | Shared code | [windrf/core](windrf/core/README.md) | works | the link to the sensor, power rails, how parts talk |
 | Detector | [windrf/fud](windrf/fud/README.md) | works | decides what is unwelcome, keeps history, shows it |
 | Backpack | [windrf/backpack](windrf/backpack/README.md) | works | reads a board with FUD-Firmware, passes on what it detects, shows waterfalls |

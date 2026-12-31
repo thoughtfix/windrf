@@ -25,6 +25,12 @@ Wingman was WindRF's own firmware for this board up to 0.52b. This version does 
 - Nothing is kept while no program reads
 - No antenna setting, and no build tested on the Waveshare ESP32-C5-Zero
 
+## With Quartermaster
+
+The board works there as a node. One thing to know: Quartermaster 1.5.16 asks a US node for channels 169 to 177 too, and this
+firmware refuses a plan with those. It then scans with the plan of its own, without Bluetooth, and Quartermaster says it did not take
+its channels.
+
 ## Building it
 
     git clone https://github.com/pingequalab/esp32-c5-companion && cd esp32-c5-companion

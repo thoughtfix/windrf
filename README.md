@@ -125,8 +125,8 @@ Network names, addresses and your own position are replaced in them.
 ## Built and tested on
 
 - ClockworkPi uConsole with a Raspberry Pi CM5 and the HackerGadgets AIO v2 board
-- Seeed XIAO ESP32-C5, on the uConsole's internal USB port, with Wingman. With esp32-c5-companion: not yet
-- M5StickS3 and Cardputer ADV running FUD-Firmware 0.70b, with a Pingequa RF pack
+- Seeed XIAO ESP32-C5 with esp32-c5-companion, on the uConsole's internal USB port
+- M5StickS3 and Cardputer ADV running FUD-Firmware 0.70b and 0.80b, with a Pingequa RF pack
 - Waveshare PocketTerm35 (a Pi 5): the installer and the window
 
 How to install, and what each part installs: [INSTALL.md](INSTALL.md).
