@@ -40,13 +40,12 @@ Copy these somewhere safe first. None of them are in this repository, and some s
 
 1. Install Raspberry Pi OS (trixie), 64-bit, with the desktop. On a uConsole, get it working first as above: an image
    that runs its screen and keyboard, and the AIO v2 board tested with `aiov2_ctl`
-2. Get WindRF. The repository is private, so sign in to GitHub first. The release:
+2. Get WindRF. The release:
 
-       sudo apt install gh && gh auth login
-       gh release download v0.52b -R thoughtfix/windrf -p 'windrf-0.52b.tar.gz'
-       tar xf windrf-0.52b.tar.gz && mv windrf-0.52b ~/windrf && cd ~/windrf
+       curl -fLO https://github.com/thoughtfix/windrf/releases/download/v0.60b/windrf-0.60b.tar.gz
+       tar xf windrf-0.60b.tar.gz && mv windrf-0.60b ~/windrf && cd ~/windrf
 
-   Or the newest code: `gh repo clone thoughtfix/windrf ~/windrf`
+   Or the newest code: `git clone https://github.com/thoughtfix/windrf ~/windrf`
 
 3. Add what you have. The easy way is `./install.sh` on its own: it says what it sees (the machine, ESP32 boards
    and RTL-SDRs on USB), suggests a setup, then asks part by part, with each part already added offered to keep or

@@ -8,7 +8,7 @@ tests. `windrf-home` brings them together in one window.
 The joy of WindRF is that it grows with your hardware. Each board you add opens more of it, and boards running
 compatible firmware plug in over USB and say what they can do.
 
-Version 0.52b. Early, and tested on one uConsole.
+Version 0.60b. Early, and tested on one uConsole.
 
 > **Not yet tested from scratch.** The installer has been run on a fresh Raspberry Pi 5, but the full suite has not
 > yet been installed on a freshly formatted uConsole. Every script is still written to be safe to re-run and to
